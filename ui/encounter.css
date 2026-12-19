@@ -1,0 +1,155 @@
+/* ============================================================
+   文明III · 奇遇系统（奇点宝珠）样式
+   由 core.js 内联样式拆分而来，独立维护、便于与主题统一
+   ============================================================ */
+
+.cn3-orb {
+  position: fixed;
+  z-index: 99999;
+  width: 78px;
+  height: 78px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  background: transparent;
+  outline: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: cn3-orb-bob 3.2s ease-in-out infinite;
+  transition: transform .18s ease, filter .18s ease;
+  filter: drop-shadow(0 0 18px rgba(108, 196, 255, .55));
+  will-change: transform;
+}
+
+.cn3-orb:hover,
+.cn3-orb:focus-visible {
+  transform: scale(1.09);
+  filter: drop-shadow(0 0 26px rgba(140, 220, 255, .85));
+}
+
+.cn3-orb:active {
+  transform: scale(.95);
+}
+
+.cn3-orb-core {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .95) 0 4%, rgba(160, 236, 255, .65) 11%, transparent 30%),
+    radial-gradient(circle at 62% 68%, rgba(186, 120, 255, .55), transparent 55%),
+    radial-gradient(circle at 50% 50%, #1a3a7a 0%, #101c48 48%, #070a1c 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(190, 240, 255, .55),
+    inset 0 0 18px rgba(84, 180, 255, .65),
+    0 0 0 4px rgba(9, 16, 38, .9),
+    0 0 22px rgba(90, 180, 255, .55);
+}
+
+.cn3-orb-core::before {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg,
+      transparent 0 12%,
+      rgba(126, 234, 255, .55) 22%,
+      rgba(190, 136, 255, .55) 36%,
+      transparent 50% 62%,
+      rgba(255, 220, 150, .45) 76%,
+      rgba(126, 234, 255, .5) 88%,
+      transparent 100%);
+  filter: blur(4px);
+  opacity: .85;
+  animation: cn3-orb-spin 7s linear infinite;
+}
+
+.cn3-orb-core svg {
+  position: relative;
+  z-index: 1;
+  width: 46px;
+  height: 46px;
+  display: block;
+  overflow: visible;
+}
+
+.cn3-orb-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.cn3-orb-ring circle {
+  fill: none;
+  stroke: rgba(126, 226, 255, .95);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 5px rgba(110, 210, 255, .9));
+}
+
+@keyframes cn3-orb-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cn3-orb-bob {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: -7px; }
+}
+
+/* 奇遇提示条 */
+.cn3-toast {
+  position: fixed;
+  left: 50%;
+  top: 12%;
+  transform: translate(-50%, -8px);
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(86vw, 520px);
+  padding: 12px 20px 12px 16px;
+  border-radius: 14px;
+  color: #eaf6ff;
+  font: 600 14px/1.5 "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  letter-spacing: .02em;
+  background:
+    linear-gradient(135deg, rgba(18, 34, 68, .96), rgba(9, 17, 36, .96)) padding-box,
+    linear-gradient(135deg, rgba(126, 226, 255, .85), rgba(232, 193, 112, .85)) border-box;
+  border: 1px solid transparent;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .55), 0 0 26px rgba(80, 170, 255, .28);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .32s ease, transform .32s ease;
+}
+
+.cn3-toast::before {
+  content: "\f005";
+  font-family: "Font Awesome 5 Free";
+  font-weight: 900;
+  font-size: 13px;
+  color: #ffe2a1;
+  text-shadow: 0 0 10px rgba(255, 214, 130, .9);
+}
+
+.cn3-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn3-orb,
+  .cn3-orb-core::before {
+    animation: none;
+  }
+}

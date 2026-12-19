@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="文明III">
+  <defs>
+    <radialGradient id="cn-bg" cx="50%" cy="28%" r="86%">
+      <stop offset="0" stop-color="#253c6b"/>
+      <stop offset=".55" stop-color="#101d39"/>
+      <stop offset="1" stop-color="#060c18"/>
+    </radialGradient>
+    <linearGradient id="cn-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffedb8"/>
+      <stop offset=".45" stop-color="#e9bf6c"/>
+      <stop offset="1" stop-color="#a56e2a"/>
+    </linearGradient>
+    <linearGradient id="cn-gold-soft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8e2aa"/>
+      <stop offset="1" stop-color="#c6913d"/>
+    </linearGradient>
+    <radialGradient id="cn-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff6da" stop-opacity=".9"/>
+      <stop offset=".45" stop-color="#ffd978" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#e0a94a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="cn-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3.2" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- rounded midnight badge -->
+  <rect x="6" y="6" width="244" height="244" rx="54" fill="url(#cn-bg)"/>
+  <rect x="6" y="6" width="244" height="244" rx="54" fill="none" stroke="url(#cn-gold-soft)" stroke-width="5"/>
+  <rect x="17.5" y="17.5" width="221" height="221" rx="43" fill="none" stroke="#e9bf6c" stroke-opacity=".32" stroke-width="1.6"/>
+
+  <!-- rising star -->
+  <circle cx="128" cy="58" r="44" fill="url(#cn-halo)"/>
+  <path d="M128 20 L135.5 50.5 L166 58 L135.5 65.5 L128 96 L120.5 65.5 L90 58 L120.5 50.5 Z" fill="url(#cn-gold)" filter="url(#cn-glow)"/>
+  <circle cx="60" cy="70" r="3" fill="#f3d58c" opacity=".8"/>
+  <circle cx="196" cy="70" r="3" fill="#f3d58c" opacity=".8"/>
+
+  <!-- three classical columns forming "III" -->
+  <g fill="url(#cn-gold)">
+    <rect x="62" y="110" width="42" height="9" rx="3.5"/>
+    <rect x="68" y="119" width="30" height="67"/>
+    <rect x="62" y="186" width="42" height="9" rx="3.5"/>
+  </g>
+  <path d="M77.5 124 V182 M87.5 124 V182" stroke="#7c4f1c" stroke-opacity=".5" stroke-width="2.6" stroke-linecap="round"/>
+
+  <g fill="url(#cn-gold)">
+    <rect x="152" y="110" width="42" height="9" rx="3.5"/>
+    <rect x="158" y="119" width="30" height="67"/>
+    <rect x="152" y="186" width="42" height="9" rx="3.5"/>
+  </g>
+  <path d="M167.5 124 V182 M177.5 124 V182" stroke="#7c4f1c" stroke-opacity=".5" stroke-width="2.6" stroke-linecap="round"/>
+
+  <g fill="url(#cn-gold)">
+    <rect x="98" y="94" width="60" height="11" rx="4"/>
+    <rect x="105" y="105" width="46" height="81"/>
+    <rect x="98" y="186" width="60" height="11" rx="4"/>
+  </g>
+  <path d="M119 111 V181 M128 111 V181 M137 111 V181" stroke="#7c4f1c" stroke-opacity=".48" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- stepped plinth -->
+  <rect x="50" y="197" width="156" height="12" rx="4.5" fill="url(#cn-gold)"/>
+  <rect x="36" y="209" width="184" height="13" rx="4.5" fill="url(#cn-gold-soft)"/>
+  <rect x="36" y="219" width="184" height="4" rx="2" fill="#000" opacity=".28"/>
+</svg>

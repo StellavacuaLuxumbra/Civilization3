@@ -1,23 +1,64 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 
 <head>
   <meta charset="utf-8">
   <title>文明III - Cividlization III</title>
   <base href="./">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <link rel="stylesheet" href="assets/scss/font-awesome-5.12.0-1.all.min.css">
-  <link rel="stylesheet" href="styles.5eda8018262f85033100.css">
+  <meta name="theme-color" content="#0b1324">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="文明III（Cividlization III）—— 一款中文完整汉化的网页放置策略游戏，支持离线游玩。">
+  <meta name="google" content="notranslate">
+  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="icon" type="image/svg+xml" href="./assets/img/emblem.svg">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="preload" href="./assets/img/emblem.svg" as="image" type="image/svg+xml">
+  <link rel="preload" href="./main-es2015.2c3b8e9f04cf3db5cde1.js" as="script">
+  <link rel="stylesheet" href="./assets/scss/font-awesome-5.12.0-1.all.min.css">
+  <link rel="stylesheet" href="./styles.5eda8018262f85033100.css">
+  <link rel="stylesheet" href="./ui/theme.css?v=3.2.1">
+  <link rel="stylesheet" href="./ui/encounter.css?v=3.2.1">
+  <style>
+    /* 首屏加载壳：静态托管（如 GitHub Pages）首次打开时避免白屏，Angular 启动后会自动替换 app-root 内容 */
+    html, body { margin: 0; min-height: 100%; background: #080f1c; color: #edf1f8; }
+    body { font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif; }
+    #cn-boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center;
+      background: radial-gradient(900px 560px at 50% 35%, rgba(38, 64, 110, .38), transparent 65%), linear-gradient(180deg, #0a1324, #060b15); }
+    #cn-boot img { width: 92px; height: 92px; filter: drop-shadow(0 14px 30px rgba(0, 0, 0, .55)) drop-shadow(0 0 22px rgba(232, 193, 112, .22)); }
+    #cn-boot b { font-size: 26px; letter-spacing: .12em; color: #f2d28c; font-weight: 800; }
+    #cn-boot span { font-size: 12px; letter-spacing: .2em; color: #8d9bb3; }
+    #cn-boot .cn-boot-bar { width: 150px; height: 3px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .08); }
+    #cn-boot .cn-boot-bar::after { content: ""; display: block; width: 42%; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #e8c170, #fff3d6); animation: cn-boot-slide 1.2s ease-in-out infinite alternate; }
+    @keyframes cn-boot-slide { from { transform: translateX(-15%); } to { transform: translateX(155%); } }
+    @media (prefers-reduced-motion: reduce) { #cn-boot .cn-boot-bar::after { animation: none; width: 100%; } }
+  </style>
 </head>
 
 <body class="overflow-hidden">
-<script src="chs.js?20261109" defer></script>
-<script src="core.js" defer></script>
+  <!-- 文明III · 纯静态站点入口：可直接作为 GitHub Pages 发布源（main 分支根目录，无需构建） -->
+  <app-root>
+    <div id="cn-boot" role="status" aria-live="polite">
+      <img src="./assets/img/emblem.svg" alt="">
+      <b>文明III</b>
+      <span>正在载入 · LOADING</span>
+      <div class="cn-boot-bar" aria-hidden="true"></div>
+    </div>
+  </app-root>
+  <noscript>
+    <div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#080f1c;color:#e8c170;z-index:10">
+      文明III 需要启用 JavaScript 才能运行。请在浏览器中允许 JavaScript 后刷新页面。
+    </div>
+  </noscript>
 
-  <app-root></app-root>
-<script src="runtime-es2015.edb2fcf2778e7bf1d426.js" defer></script><script src="polyfills-es2015.2987770fde9daa1d8a2e.js" defer></script><script src="main-es2015.2c3b8e9f04cf3db5cde1.js" defer></script>
-
+  <!-- 脚本均使用相对路径 + defer，可部署在任意子路径（如 /Civilization3/） -->
+  <script src="./chs.js?v=3.2.1" defer></script>
+  <script src="./core.js?v=3.2.1" defer></script>
+  <script src="./ui/enhance.js?v=3.2.1" defer></script>
+  <script src="./ui/encounter.js?v=3.2.1" defer></script>
+  <script src="./runtime-es2015.edb2fcf2778e7bf1d426.js" defer></script>
+  <script src="./polyfills-es2015.2987770fde9daa1d8a2e.js" defer></script>
+  <script src="./main-es2015.2c3b8e9f04cf3db5cde1.js" defer></script>
 </body>
 
 </html>
