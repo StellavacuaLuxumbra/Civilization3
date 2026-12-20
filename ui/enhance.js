@@ -180,7 +180,7 @@
             var tags = document.createElement("div");
             tags.className = "cn-home-tags";
             var items = [
-                ["v3.2.1", "", "cn-home-tag cn-home-tag-ver"],
+                ["v3.2.2", "", "cn-home-tag cn-home-tag-ver"],
                 ["奇点时代", "Singularity Era", "cn-home-tag"],
                 ["外星据点", "Alien Stronghold", "cn-home-tag"],
                 ["奇遇宝珠", "Encounter Orb", "cn-home-tag"],
@@ -424,6 +424,10 @@
             '<div class="cn-changelog-head"><div><h3>更新日志 <span>Changelog</span></h3><p>文明III 本地增强版</p></div>' +
             '<button type="button" class="cn-changelog-close" aria-label="关闭">×</button></div>' +
             '<div class="cn-changelog-body">' +
+            '<h4>v3.2.2 <small>悬浮详情修复 · 世界全图缩放</small></h4><ul>' +
+            '<li><b>详情浮窗修复：</b>部队 / 建筑等悬浮详情改为挂载到 body，不再被面板的滚动与裁剪区域挡住；其余弹窗类提示同步修复。</li>' +
+            '<li><b>世界地图全图浏览：</b>最小缩放由 4× 降至 0.5×，缩小时自动切换为势力色圆点总览并高亮首都，可一屏看完全部 91×91 地图。</li>' +
+            '</ul>' +
             '<h4>v3.2.1 <small>中文母语化 · 战斗改进 · 失效功能清理</small></h4><ul>' +
             '<li><b>中文母语化：</b>重写旧版机翻文本，统一“蛮族 / 金币 / 产能 / 神力 / 地块改良”等术语；界面标题、侧栏导航、标签页与首页标签均改为中英双语标注。</li>' +
             '<li><b>战斗系统：</b>修复攻城阶段全军误判与远程伤亡重复结算问题；攻城器械按火力逐层摧毁城墙 → 城堡 → 要塞并即时削弱城防；新增长矛克骑兵、骑兵突袭远程/攻城、多兵种协同加成；战斗模拟器新增一键填兵、交换、清空、实时汇总与克制说明。</li>' +
