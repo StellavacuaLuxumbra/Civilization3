@@ -10,6 +10,94 @@
     window.__cn3_ui_enhanced = true;
 
     var EMBLEM_SRC = "assets/img/emblem.svg";
+    var THEME_KEY = "cn3_theme";
+
+    /* ---------- 亮色 / 暗色主题切换 ---------- */
+    function getTheme() {
+        var attr = document.documentElement.getAttribute("data-cn-theme");
+        if (attr === "light") return "light";
+        if (attr === "dark") return "dark";
+        try {
+            return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+        } catch (e) {
+            return "dark";
+        }
+    }
+
+    function setBtnState(el, state, html, title) {
+        if (el.getAttribute("data-cn-theme-state") !== state) {
+            el.innerHTML = html;
+            el.setAttribute("data-cn-theme-state", state);
+        }
+        if (title && el.title !== title) el.title = title;
+        if (title && el.getAttribute("aria-label") !== title) el.setAttribute("aria-label", title);
+    }
+
+    function updateThemeUI() {
+        var light = getTheme() === "light";
+        var icon = light ? "fa-moon" : "fa-sun";
+        var tip = light ? "切换为暗色主题" : "切换为亮色主题";
+
+        var topBtns = document.querySelectorAll("app-topbar .cn-theme-toggle");
+        for (var i = 0; i < topBtns.length; i++) {
+            setBtnState(topBtns[i], light ? "light" : "dark",
+                '<i class="fas ' + icon + '"></i>', tip);
+        }
+
+        var homeBtns = document.querySelectorAll("app-home .cn-theme-home");
+        for (var h = 0; h < homeBtns.length; h++) {
+            setBtnState(homeBtns[h], light ? "light" : "dark",
+                '<i class="fas ' + icon + '"></i><span>' + (light ? "暗色模式" : "亮色模式") + '</span>', tip);
+        }
+
+        var choices = document.querySelectorAll(".cn-theme-choice");
+        for (var c = 0; c < choices.length; c++) {
+            var isActive = choices[c].getAttribute("data-cn-theme-set") === (light ? "light" : "dark");
+            if (choices[c].classList.contains("active") !== isActive) {
+                choices[c].classList.toggle("active", isActive);
+            }
+            choices[c].setAttribute("aria-pressed", isActive ? "true" : "false");
+        }
+
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+            var color = light ? "#f6f0e4" : "#0b1324";
+            if (meta.getAttribute("content") !== color) meta.setAttribute("content", color);
+        }
+    }
+
+    function applyTheme(theme, persist) {
+        theme = theme === "light" ? "light" : "dark";
+        document.documentElement.setAttribute("data-cn-theme", theme);
+        if (persist) {
+            try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* ignore */ }
+        }
+        updateThemeUI();
+    }
+
+    function toggleTheme() {
+        applyTheme(getTheme() === "light" ? "dark" : "light", true);
+    }
+
+    function makeThemeButton(extraClass) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "cn-theme-toggle" + (extraClass ? " " + extraClass : "");
+        b.setAttribute("data-cn-no-translate", "1");
+        b.addEventListener("click", toggleTheme);
+        return b;
+    }
+
+    /* 初始化时同步 <html> 上的主题属性（index.html 的内联脚本会提前设置，避免闪烁） */
+    document.documentElement.setAttribute("data-cn-theme", getTheme());
+    window.addEventListener("storage", function (e) {
+        if (e.key === THEME_KEY) applyTheme(e.newValue === "light" ? "light" : "dark", false);
+    });
+    window.__cn3_theme = {
+        get: getTheme,
+        set: function (t) { applyTheme(t, true); },
+        toggle: toggleTheme
+    };
 
     /* 侧栏菜单图标 + 英文名：按翻译后的中文标签匹配 */
     var NAV_RULES = [
@@ -123,20 +211,35 @@
     function enhanceTopbar() {
         var nav = document.querySelector("app-topbar nav");
         if (!nav) return;
-        if (nav.querySelector(".cn-brand")) return;
-        var brand = document.createElement("a");
-        brand.className = "cn-brand";
-        brand.href = "#game/city";
-        brand.title = "文明III · 返回城市";
-        brand.setAttribute("aria-label", "文明III 首页");
-        brand.innerHTML = '<img src="' + EMBLEM_SRC + '" alt=""><span class="cn-brand-name">文明<span>III</span></span>';
-        nav.insertBefore(brand, nav.firstChild);
+        if (!nav.querySelector(".cn-brand")) {
+            var brand = document.createElement("a");
+            brand.className = "cn-brand";
+            brand.href = "#game/city";
+            brand.title = "文明III · 返回城市";
+            brand.setAttribute("aria-label", "文明III 首页");
+            brand.innerHTML = '<img src="' + EMBLEM_SRC + '" alt=""><span class="cn-brand-name">文明<span>III</span></span>';
+            nav.insertBefore(brand, nav.firstChild);
+        }
+        if (!nav.querySelector(".cn-theme-toggle")) {
+            var ml = nav.querySelector(":scope > .ml-auto");
+            if (ml) {
+                var btn = makeThemeButton("");
+                var saveGroup = ml.querySelector(".btn-group");
+                if (saveGroup) ml.insertBefore(btn, saveGroup);
+                else ml.insertBefore(btn, ml.firstChild);
+            }
+        }
+        updateThemeUI();
     }
 
     /* ---------- 首页：徽记 / 中英副标题 / 标语 / 双语亮点标签 ---------- */
     function enhanceHome() {
         var home = document.querySelector("app-home .homepage");
         if (!home) return;
+        if (!home.querySelector(":scope > .cn-theme-home")) {
+            home.appendChild(makeThemeButton("cn-theme-home"));
+        }
+        updateThemeUI();
         var host = home.querySelector(":scope > div:not(.position-absolute)") || home.firstElementChild;
         if (!host) return;
 
@@ -180,7 +283,8 @@
             var tags = document.createElement("div");
             tags.className = "cn-home-tags";
             var items = [
-                ["v3.3.0", "", "cn-home-tag cn-home-tag-ver"],
+                ["v3.4.0", "", "cn-home-tag cn-home-tag-ver"],
+                ["明暗主题", "Light & Dark", "cn-home-tag"],
                 ["帝国成就", "Achievements", "cn-home-tag"],
                 ["奇点时代", "Singularity Era", "cn-home-tag"],
                 ["外星据点", "Alien Stronghold", "cn-home-tag"],
@@ -426,6 +530,11 @@
             '<div class="cn-changelog-head"><div><h3>更新日志 <span>Changelog</span></h3><p>文明III 本地增强版</p></div>' +
             '<button type="button" class="cn-changelog-close" aria-label="关闭">×</button></div>' +
             '<div class="cn-changelog-body">' +
+            '<h4>v3.4.0 <small>亮暗双主题 · 世界地图修复</small></h4><ul>' +
+            '<li><b>亮色 / 暗色主题：</b>新增“晨曦羊皮纸”亮色主题与“帝国金辉”暗色主题；首页右上角、顶栏及「选项」页均可一键切换，主题偏好保存在本机并在下次打开时自动恢复（首屏加载壳同步适配，无闪屏）。</li>' +
+            '<li><b>世界地图修复：</b>修复新开局或未探索存档打开世界地图时只显示空白的问题——自动点亮首都周边 5×5 区域，首次打开自动居中到首都；带坐标的地图跳转定位更精确。</li>' +
+            '<li><b>界面适配：</b>顶栏、侧栏、首页、城市、科技树、世界地图、政策、模拟器、成就 / 更新日志弹窗、提示与表单全面适配亮色主题。</li>' +
+            '</ul>' +
             '<h4>v3.3.0 <small>帝国成就 · 稀有宝珠 · 窄屏城市页</small></h4><ul>' +
             '<li><b>帝国成就系统：</b>新增 26 项成就，涵盖发展、科技、文明、军事、探索与奇遇；侧栏新增「成就」入口与解锁进度，游戏过程中自动检测并弹出勋章提示，成就面板支持分类筛选与进度条。</li>' +
             '<li><b>奇遇宝珠升级：</b>除普通奇点宝珠外，新增 <b>黄金宝珠</b>（双倍奖励）与 <b>深空宝珠</b>（三倍奖励），拥有独立配色、标签与倒计时；收集宝珠可解锁对应成就。</li>' +
@@ -691,9 +800,39 @@
         refreshSimSummary(app, false);
     }
 
+    /* ---------- 选项页：外观主题卡片 ---------- */
+    function enhanceThemeOptions() {
+        var app = document.querySelector("app-options");
+        if (!app) return;
+        if (!app.querySelector(".cn-theme-card")) {
+            var card = markNoTranslate(document.createElement("div"));
+            card.className = "cn-theme-card";
+            card.innerHTML =
+                '<div class="cn-theme-card-head">' +
+                '<i class="fas fa-palette" aria-hidden="true"></i>' +
+                '<div><b>外观主题<small>Appearance</small></b><p>选择暗色或亮色界面配色，设置会自动保存在本机。</p></div>' +
+                '</div>' +
+                '<div class="cn-theme-choices" role="group" aria-label="外观主题">' +
+                '<button type="button" class="cn-theme-choice" data-cn-theme-set="dark" aria-pressed="false">' +
+                '<i class="fas fa-moon" aria-hidden="true"></i><span>暗色<small>Dark</small></span></button>' +
+                '<button type="button" class="cn-theme-choice" data-cn-theme-set="light" aria-pressed="false">' +
+                '<i class="fas fa-sun" aria-hidden="true"></i><span>亮色<small>Light</small></span></button>' +
+                '</div>';
+            app.insertBefore(card, app.firstChild);
+            var btns = card.querySelectorAll(".cn-theme-choice");
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].addEventListener("click", function () {
+                    applyTheme(this.getAttribute("data-cn-theme-set"), true);
+                });
+            }
+        }
+        updateThemeUI();
+    }
+
     function run() {
         enhanceTopbar();
         enhanceHome();
+        enhanceThemeOptions();
         enhanceSidebar();
         enhanceBilingualHeadings();
         enhanceTabs();
