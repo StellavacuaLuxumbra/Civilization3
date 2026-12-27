@@ -1,4 +1,4 @@
-# 文明III v3.2.2（Cividlization III）
+# 文明III v3.3.0（Cividlization III）
 
 > 由 **辰昭** 提供的文明III —— 一款中文完整汉化的网页放置策略游戏。
 > 原作为 Kongregate 上的 Cividlization II（by cbianco8808），本仓库为其本地离线增强版。
@@ -89,6 +89,20 @@
   - 出现时自动点亮周围 2 格地图并弹出带跳转链接的危险提示（“侦测到外星据点出现在 (x,y)！”）
 - **攻克与循环**：攻占据点后城市归玩家所有；消灭所有外星据点会提示「所有外星据点已被摧毁！」，之后仍会按上述规则出现新的据点
 
+### 帝国成就与稀有宝珠（v3.3.0）
+- **帝国成就系统**：新增 26 项成就，覆盖发展、科技、文明、军事、探索与奇遇六大类
+  - 侧栏新增「成就 / Achievements」入口，实时显示 `已解锁 / 总数` 进度
+  - 自动检测城市、人口、金币、建筑、科技、政策、奇迹、兵力、探索度、战斗报告、转生与宝珠收集
+  - 解锁时弹出带勋章图标的金色提示；成就面板支持分类筛选、总进度条、单项进度条与解锁日期
+  - 成就数据独立保存在 `localStorage`（`cn3_achievements_v1`），不改动原存档格式，旧存档加载后立即结算已达成项
+- **奇遇宝珠升级**：
+  - **奇点宝珠**（72%）：基础奖励
+  - **黄金宝珠**（20%）：奖励 ×2，持续 16 秒，金色外观
+  - **深空宝珠**（8%）：奖励 ×3，持续 14 秒，紫晶外观
+  - 三种宝珠拥有独立的渐变配色、光晕、名称标签与提示条样式；收集事件接入成就统计
+- **城市页窄屏优化**：`≤1120px` 时部队 / 建筑面板高度由 372px 提升至 440px，`≤600px` 自动整行堆叠，列表可见条目更多
+- 新增独立模块 `ui/achievements.js` 与 `ui/achievements.css`，沿用“关注点分离”结构
+
 ### 详情浮窗与全图缩放修复（v3.2.2）
 - **修复部队 / 建筑详细信息被遮挡**：NgbPopover 默认容器改为 `body`，悬浮详情不再被城市面板的 `overflow: hidden / overflow: auto` 裁剪；军队、建筑及其他悬浮详情均可正常完整显示
 - **世界地图全图一览**：
@@ -122,7 +136,7 @@
 
 ### 移除死功能与无用内容（v3.2.1）
 - 移除“赞助与鸣谢”页中依赖 Kongregate 支付、本地完全无法使用的 **Kreds 赞助按钮**及赞助说明；页面更名为“关于与鸣谢”
-- 移除已失效的外部更新日志链接（原 netlify 域名），替换为 **本地更新日志弹窗**，内置 v3.2.0 / v3.2.1 更新内容
+- 移除已失效的外部更新日志链接（原 netlify 域名），替换为 **本地更新日志弹窗**，内置 v3.2.0–v3.3.0 更新内容
 - 移除“界面设置”中已无作用的“深色主题（实验性）”开关（主题已统一为深色）
 - 删除未加载的死文件 `kongregate_api.js` 与根目录重复的 `font-awesome-5.12.0-1.all.min.css`
 
@@ -140,9 +154,11 @@
 ```
 index.html                 入口页面（加载顺序：基础样式 → 主题样式 → 奇遇样式 → 模块脚本）
 ui/theme.css               “帝国金辉”主题：设计变量、布局、组件与各页面样式覆盖
-ui/enhance.js              UI 增强层：顶栏/首页徽记、侧栏语义图标（含折叠态）、动态恢复
-ui/encounter.js            奇遇系统逻辑（从 core.js 拆出，独立模块）
+ui/enhance.js              UI 增强层：顶栏/首页徽记、侧栏语义图标（含折叠态）、双语标注、模拟器增强与本地更新日志
+ui/encounter.js            奇遇系统逻辑（奇点 / 黄金 / 深空宝珠）
 ui/encounter.css           奇遇宝珠 / 提示条样式
+ui/achievements.js         帝国成就系统（26 项成就、检测与面板）
+ui/achievements.css        成就侧栏入口 / 面板 / 解锁提示样式
 core.js                    汉化引擎（整句/整词精确匹配、反向词典、MutationObserver 动态翻译与缓存）
 chs.js                     汉化词典（词条 / 前缀 / 整句翻译 / 新玩法文本）
 assets/img/emblem.svg      文明III 品牌徽记（矢量源文件，同时用作 SVG favicon）
@@ -160,6 +176,7 @@ styles.*.css / assets/     原有样式与游戏素材
 - **无侵入增强**：`ui/enhance.js` 只通过 DOM 观察器补充品牌与图标，不修改 Angular 编译产物，路由切换 / 侧栏折叠后自动恢复
 - **引擎补丁集中**：地图尺寸动态化（`mapSize()` / `upgradeMapSize()`）、外星据点（`updateAlienStrongholds()` / `spawnAlienStronghold()`）与重做后的战斗函数（`fight()` / `getLost()`）集中在数据服务上，配置项集中在 `conf.init` 与 `conf.aliens`
 - **双语与清理层**：`ui/enhance.js` 统一负责标题/导航/标签页的双语标注、失效功能清理（Kreds 按钮、外链更新日志、无效主题开关）、本地更新日志弹窗与战斗模拟器增强面板
+- **独立玩法模块**：奇遇系统（`ui/encounter.*`）与成就系统（`ui/achievements.*`）通过 `window.__cv3` 与自定义事件解耦通信，不修改存档结构
 
 ## 🔧 更新汉化词典
 
@@ -167,7 +184,7 @@ styles.*.css / assets/     原有样式与游戏素材
 - `cnItems`：`'英文': '中文'` 键值对
 - `cnPrefix` / `cnPostfix`：前缀 / 后缀映射
 - `cnFullReplace`：整句正则替换
-修改后记得更新 `index.html` 中 `chs.js?v=3.2.2` 的版本号以刷新缓存。
+修改后记得更新 `index.html` 中 `chs.js?v=3.3.0` 的版本号以刷新缓存。
 
 ## 🌐 GitHub Pages 部署
 
@@ -176,7 +193,7 @@ styles.*.css / assets/     原有样式与游戏素材
 - 已内置首屏加载壳 `#cn-boot`（Angular 启动后自动替换）、`<noscript>` 提示与 `google notranslate`（避免浏览器翻译破坏游戏内汉化与双语标注）。
 - 配置步骤：**Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main` / `(root)` → Save**。
 - 默认访问地址：<https://stellavacualuxumbra.github.io/Civilization3/>
-- 升级版本时，把 `index.html` 中静态资源的 `?v=3.2.2` 版本参数一并递增即可刷新访客缓存。
+- 升级版本时，把 `index.html` 中静态资源的 `?v=3.3.0` 版本参数一并递增即可刷新访客缓存。
 
 ## 🙏 鸣谢
 

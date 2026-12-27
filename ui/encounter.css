@@ -106,6 +106,112 @@
   50% { margin-top: -7px; }
 }
 
+/* 宝珠名称标签 */
+.cn3-orb-tag {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 1px);
+  transform: translateX(-50%);
+  padding: 1px 8px;
+  border-radius: 99px;
+  border: 1px solid rgba(126, 226, 255, .38);
+  background: rgba(7, 13, 26, .84);
+  color: #d9f6ff;
+  font: 700 10px/1.6 "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 0 8px rgba(126, 226, 255, .5);
+}
+
+/* 黄金宝珠：双倍奖励 */
+.cn3-orb--golden {
+  filter: drop-shadow(0 0 20px rgba(255, 200, 96, .7));
+}
+
+.cn3-orb--golden:hover,
+.cn3-orb--golden:focus-visible {
+  filter: drop-shadow(0 0 30px rgba(255, 216, 128, .95));
+}
+
+.cn3-orb--golden .cn3-orb-core {
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .96) 0 4%, rgba(255, 236, 178, .7) 11%, transparent 30%),
+    radial-gradient(circle at 62% 68%, rgba(255, 150, 60, .55), transparent 55%),
+    radial-gradient(circle at 50% 50%, #7a4a0c 0%, #4a2a06 48%, #1c0d02 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 236, 176, .65),
+    inset 0 0 18px rgba(255, 190, 80, .7),
+    0 0 0 4px rgba(38, 20, 4, .9),
+    0 0 24px rgba(255, 190, 80, .65);
+}
+
+.cn3-orb--golden .cn3-orb-core::before {
+  background: conic-gradient(from 0deg,
+      transparent 0 12%,
+      rgba(255, 226, 150, .65) 22%,
+      rgba(255, 170, 70, .6) 36%,
+      transparent 50% 62%,
+      rgba(255, 244, 210, .5) 76%,
+      rgba(255, 205, 110, .6) 88%,
+      transparent 100%);
+}
+
+.cn3-orb--golden .cn3-orb-ring circle {
+  stroke: rgba(255, 219, 126, .98);
+  filter: drop-shadow(0 0 6px rgba(255, 196, 90, .95));
+}
+
+.cn3-orb--golden .cn3-orb-tag {
+  border-color: rgba(255, 214, 120, .55);
+  color: #ffe9b5;
+  text-shadow: 0 0 8px rgba(255, 196, 90, .65);
+}
+
+/* 深空宝珠：三倍奖励 */
+.cn3-orb--void {
+  filter: drop-shadow(0 0 22px rgba(178, 112, 255, .75));
+}
+
+.cn3-orb--void:hover,
+.cn3-orb--void:focus-visible {
+  filter: drop-shadow(0 0 32px rgba(210, 140, 255, .98));
+}
+
+.cn3-orb--void .cn3-orb-core {
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .96) 0 4%, rgba(238, 212, 255, .7) 11%, transparent 30%),
+    radial-gradient(circle at 62% 68%, rgba(255, 96, 214, .55), transparent 55%),
+    radial-gradient(circle at 50% 50%, #431c82 0%, #25104f 48%, #0a0418 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(238, 210, 255, .65),
+    inset 0 0 18px rgba(190, 120, 255, .75),
+    0 0 0 4px rgba(18, 8, 38, .9),
+    0 0 26px rgba(178, 112, 255, .7);
+}
+
+.cn3-orb--void .cn3-orb-core::before {
+  background: conic-gradient(from 0deg,
+      transparent 0 12%,
+      rgba(226, 196, 255, .65) 22%,
+      rgba(255, 116, 222, .6) 36%,
+      transparent 50% 62%,
+      rgba(170, 144, 255, .55) 76%,
+      rgba(236, 190, 255, .55) 88%,
+      transparent 100%);
+}
+
+.cn3-orb--void .cn3-orb-ring circle {
+  stroke: rgba(236, 190, 255, .98);
+  filter: drop-shadow(0 0 6px rgba(198, 136, 255, .95));
+}
+
+.cn3-orb--void .cn3-orb-tag {
+  border-color: rgba(214, 156, 255, .6);
+  color: #f1ddff;
+  text-shadow: 0 0 8px rgba(198, 136, 255, .7);
+}
+
 /* 奇遇提示条 */
 .cn3-toast {
   position: fixed;
@@ -145,6 +251,31 @@
 .cn3-toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+.cn3-toast--golden {
+  background:
+    linear-gradient(135deg, rgba(56, 38, 12, .96), rgba(20, 12, 4, .96)) padding-box,
+    linear-gradient(135deg, rgba(255, 224, 142, .9), rgba(255, 170, 70, .85)) border-box;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .55), 0 0 28px rgba(255, 190, 80, .35);
+}
+
+.cn3-toast--golden::before {
+  color: #ffe6a6;
+  text-shadow: 0 0 12px rgba(255, 204, 110, .95);
+}
+
+.cn3-toast--void {
+  background:
+    linear-gradient(135deg, rgba(34, 16, 62, .96), rgba(10, 5, 24, .96)) padding-box,
+    linear-gradient(135deg, rgba(228, 190, 255, .9), rgba(255, 118, 216, .85)) border-box;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .55), 0 0 28px rgba(186, 120, 255, .4);
+}
+
+.cn3-toast--void::before {
+  content: "\f186";
+  color: #ecd4ff;
+  text-shadow: 0 0 12px rgba(206, 140, 255, .95);
 }
 
 @media (prefers-reduced-motion: reduce) {

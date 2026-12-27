@@ -1978,18 +1978,24 @@ app-citycontainer > div > .row.border-top b {
   app-citycontainer > div > .row.flex-fill > .col-6 {
     flex: 1 1 100%;
     height: auto !important;
-    max-height: 52vh;
+    min-height: 240px;
+    max-height: 48vh;
   }
 
   app-citycontainer > div > .row.flex-fill > .col-3 {
-    flex: 1 1 250px;
-    height: 372px !important;
+    flex: 1 1 230px;
+    height: 440px !important;
   }
 }
 
 @media (max-width: 600px) {
   app-citycontainer > div {
     padding: 0 10px 8px;
+  }
+
+  app-citycontainer > div > .row.flex-fill > .col-3 {
+    flex: 1 1 100%;
+    height: 420px !important;
   }
 
   app-citytopmenu nav {

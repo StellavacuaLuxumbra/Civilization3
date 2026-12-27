@@ -180,7 +180,8 @@
             var tags = document.createElement("div");
             tags.className = "cn-home-tags";
             var items = [
-                ["v3.2.2", "", "cn-home-tag cn-home-tag-ver"],
+                ["v3.3.0", "", "cn-home-tag cn-home-tag-ver"],
+                ["帝国成就", "Achievements", "cn-home-tag"],
                 ["奇点时代", "Singularity Era", "cn-home-tag"],
                 ["外星据点", "Alien Stronghold", "cn-home-tag"],
                 ["奇遇宝珠", "Encounter Orb", "cn-home-tag"],
@@ -256,6 +257,7 @@
         var items = document.querySelectorAll("app-leftmenu li.list-group-item");
         for (var i = 0; i < items.length; i++) {
             var li = items[i];
+            if (li.classList.contains("cn-nav-ach") || li.classList.contains("cn-nav-ach-mini")) continue;
             var minimized = !!li.closest(".list-group-min");
 
             if (minimized) {
@@ -424,6 +426,11 @@
             '<div class="cn-changelog-head"><div><h3>更新日志 <span>Changelog</span></h3><p>文明III 本地增强版</p></div>' +
             '<button type="button" class="cn-changelog-close" aria-label="关闭">×</button></div>' +
             '<div class="cn-changelog-body">' +
+            '<h4>v3.3.0 <small>帝国成就 · 稀有宝珠 · 窄屏城市页</small></h4><ul>' +
+            '<li><b>帝国成就系统：</b>新增 26 项成就，涵盖发展、科技、文明、军事、探索与奇遇；侧栏新增「成就」入口与解锁进度，游戏过程中自动检测并弹出勋章提示，成就面板支持分类筛选与进度条。</li>' +
+            '<li><b>奇遇宝珠升级：</b>除普通奇点宝珠外，新增 <b>黄金宝珠</b>（双倍奖励）与 <b>深空宝珠</b>（三倍奖励），拥有独立配色、标签与倒计时；收集宝珠可解锁对应成就。</li>' +
+            '<li><b>城市页窄屏优化：</b>缩窄窗口时部队 / 建筑面板更高、更易滚动，列表可见条目更多。</li>' +
+            '</ul>' +
             '<h4>v3.2.2 <small>悬浮详情修复 · 世界全图缩放</small></h4><ul>' +
             '<li><b>详情浮窗修复：</b>部队 / 建筑等悬浮详情改为挂载到 body，不再被面板的滚动与裁剪区域挡住；其余弹窗类提示同步修复。</li>' +
             '<li><b>世界地图全图浏览：</b>最小缩放由 4× 降至 0.5×，缩小时自动切换为势力色圆点总览并高亮首都，可一屏看完全部 91×91 地图。</li>' +
@@ -694,6 +701,9 @@
         cleanupDeadOptions();
         cleanupSupportPage();
         enhanceSimulator();
+        if (window.__cn3_achievements && window.__cn3_achievements.ensureNav) {
+            window.__cn3_achievements.ensureNav();
+        }
     }
 
     var scheduled = false;
