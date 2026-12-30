@@ -4016,3 +4016,215 @@ html[data-cn-theme="light"] .tuto_bg p {
 html[data-cn-theme="light"] .tuto_bg p.text-90 {
   color: var(--cn-text-dim) !important;
 }
+
+/* ---------- 12. 无尽轮回：轮回节点信息卡 / 转生预览 ---------- */
+.cn-node-card {
+  margin: 0 0 18px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--cn-line);
+  border-radius: 14px;
+  background: linear-gradient(150deg, rgba(20, 35, 62, .86), rgba(11, 20, 38, .92));
+  box-shadow: var(--cn-shadow-sm);
+}
+
+.cn-node-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+
+.cn-node-head > i {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--cn-gold-2);
+  background: rgba(232, 193, 112, .12);
+  border: 1px solid rgba(232, 193, 112, .24);
+}
+
+.cn-node-head b {
+  display: block;
+  color: #f8ecd0;
+  font-size: 14px;
+  letter-spacing: .02em;
+}
+
+.cn-node-head small {
+  margin-left: 4px;
+  color: var(--cn-text-mute);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.cn-node-head p {
+  margin: 3px 0 0;
+  color: var(--cn-text-mute);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.cn-node-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cn-node-stat {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--cn-line-soft);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .035);
+}
+
+.cn-node-stat small {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--cn-text-mute);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cn-node-stat b {
+  display: block;
+  color: #ffe9b5;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.cn-node-stat.is-off {
+  opacity: .55;
+}
+
+.cn-node-stat.is-off b {
+  color: var(--cn-text-mute);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cn-node-foot {
+  margin-top: 9px;
+  color: var(--cn-text-mute);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.cn-node-banner {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--cn-line-strong);
+  background: linear-gradient(135deg, rgba(232, 193, 112, .16), rgba(232, 193, 112, .04));
+}
+
+.cn-node-banner > i {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #1a1305;
+  font-size: 15px;
+  background: linear-gradient(160deg, #f5d991, #d2a34c);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+}
+
+.cn-node-banner > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cn-node-banner small {
+  color: var(--cn-text-mute);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+.cn-node-banner b {
+  color: #ffe9b5;
+  font-size: 14px;
+  letter-spacing: .02em;
+}
+
+.cn-node-banner span {
+  color: var(--cn-text-dim);
+  font-size: 11.5px;
+}
+
+/* 新难度卡片：自动换行，避免 5 档难度被挤压 */
+app-options .tab-pane .d-flex:has(> .card.card-body.cursor-pointer),
+app-home .homepage .d-flex:has(> .card.card-body.cursor-pointer) {
+  flex-wrap: wrap;
+}
+
+app-options .tab-pane .d-flex > .card.card-body.cursor-pointer,
+app-home .homepage .d-flex > .card.card-body.cursor-pointer {
+  flex: 1 1 176px !important;
+}
+
+@media (max-width: 720px) {
+  .cn-node-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+html[data-cn-theme="light"] .cn-node-card {
+  background: linear-gradient(150deg, rgba(255, 253, 248, .95), rgba(246, 239, 227, .96));
+  border-color: var(--cn-line);
+}
+
+html[data-cn-theme="light"] .cn-node-head > i {
+  color: var(--cn-gold-2);
+  background: rgba(180, 123, 34, .1);
+  border-color: rgba(180, 123, 34, .22);
+}
+
+html[data-cn-theme="light"] .cn-node-head b {
+  color: #2a3245;
+}
+
+html[data-cn-theme="light"] .cn-node-stat {
+  background: rgba(255, 255, 255, .58);
+  border-color: var(--cn-line-soft);
+}
+
+html[data-cn-theme="light"] .cn-node-stat b {
+  color: var(--cn-gold-2);
+}
+
+html[data-cn-theme="light"] .cn-node-stat.is-off b {
+  color: var(--cn-text-mute);
+}
+
+html[data-cn-theme="light"] .cn-node-banner {
+  border-color: rgba(180, 123, 34, .45);
+  background: linear-gradient(135deg, rgba(180, 123, 34, .16), rgba(180, 123, 34, .04));
+}
+
+html[data-cn-theme="light"] .cn-node-banner > i {
+  color: #221605;
+  background: linear-gradient(160deg, #f5d991, #d2a34c);
+}
+
+html[data-cn-theme="light"] .cn-node-banner b {
+  color: var(--cn-gold-2);
+}

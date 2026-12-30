@@ -283,14 +283,14 @@
             var tags = document.createElement("div");
             tags.className = "cn-home-tags";
             var items = [
-                ["v3.4.0", "", "cn-home-tag cn-home-tag-ver"],
+                ["v3.5.0", "", "cn-home-tag cn-home-tag-ver"],
+                ["无尽轮回", "Endless", "cn-home-tag"],
+                ["轮回节点", "Rebirth Node", "cn-home-tag"],
                 ["明暗主题", "Light & Dark", "cn-home-tag"],
                 ["帝国成就", "Achievements", "cn-home-tag"],
                 ["奇点时代", "Singularity Era", "cn-home-tag"],
-                ["外星据点", "Alien Stronghold", "cn-home-tag"],
                 ["奇遇宝珠", "Encounter Orb", "cn-home-tag"],
-                ["91×91 大地图", "Expanded Map", "cn-home-tag"],
-                ["帝国金辉", "Imperial Dawn UI", "cn-home-tag"]
+                ["91×91 大地图", "Expanded Map", "cn-home-tag"]
             ];
             for (var i = 0; i < items.length; i++) {
                 var chip = document.createElement("span");
@@ -530,6 +530,11 @@
             '<div class="cn-changelog-head"><div><h3>更新日志 <span>Changelog</span></h3><p>文明III 本地增强版</p></div>' +
             '<button type="button" class="cn-changelog-close" aria-label="关闭">×</button></div>' +
             '<div class="cn-changelog-body">' +
+            '<h4>v3.5.0 <small>无尽轮回 · 动态转生节点 · 存档瘦身</small></h4><ul>' +
+            '<li><b>无尽轮回难度：</b>新增第五档难度「无尽轮回 / Endless」——AI 与蛮族持续进攻、无视时代限制，AI 产能与招募大幅提升，敌方强度随轮回节点与转生次数持续增长，外星据点更多更强，亡国概率大幅提升。</li>' +
+            '<li><b>动态转生节点：</b>转生不再回到史前时代——根据历史最高科技、进度与转生次数计算动态节点；下一世你与所有文明一起从该节点开局，同步继承对应科技、建筑、人口、金币与军队，并点亮更大范围地图。选项页新增「轮回节点」信息卡，转生选文明弹窗显示下一世节点。</li>' +
+            '<li><b>存档瘦身：</b>重写存档结构——探索地块使用区间压缩，地图 / 遗迹 / 建筑 / 城市 / 玩家默认字段紧凑编码，新存档采用 gzip + Base64 格式（cn3z1），避免旧 AES 加密导致的体积膨胀；旧版存档仍可无缝读取，导出 / 导入同样兼容。</li>' +
+            '</ul>' +
             '<h4>v3.4.0 <small>亮暗双主题 · 世界地图修复</small></h4><ul>' +
             '<li><b>亮色 / 暗色主题：</b>新增“晨曦羊皮纸”亮色主题与“帝国金辉”暗色主题；首页右上角、顶栏及「选项」页均可一键切换，主题偏好保存在本机并在下次打开时自动恢复（首屏加载壳同步适配，无闪屏）。</li>' +
             '<li><b>世界地图修复：</b>修复新开局或未探索存档打开世界地图时只显示空白的问题——自动点亮首都周边 5×5 区域，首次打开自动居中到首都；带坐标的地图跳转定位更精确。</li>' +
@@ -829,10 +834,81 @@
         updateThemeUI();
     }
 
+    /* ---------- 选项页：轮回节点信息卡 + 转生弹窗节点预览 ---------- */
+    function setNodeField(card, key, value) {
+        var el = card.querySelector('[data-cn-node="' + key + '"]');
+        if (el && el.textContent !== value) el.textContent = value;
+    }
+
+    function enhanceNodeInfo() {
+        var app = document.querySelector("app-options");
+        if (app) {
+            var g = window.__cv3;
+            if (g && g.ds && g.ds.cn3PreviewNextNode) {
+                var card = app.querySelector(".cn-node-card");
+                if (!card) {
+                    card = markNoTranslate(document.createElement("div"));
+                    card.className = "cn-node-card";
+                    card.innerHTML =
+                        '<div class="cn-node-head"><i class="fas fa-route" aria-hidden="true"></i><div>' +
+                        '<b>轮回节点<small>REBIRTH NODE</small></b>' +
+                        '<p>转生不再回到史前时代：下一世你与所有文明将一起从动态节点开局，继承对应科技、建筑、人口与军队。</p>' +
+                        '</div></div>' +
+                        '<div class="cn-node-grid">' +
+                        '<div class="cn-node-stat"><small>当前节点</small><b data-cn-node="current">—</b></div>' +
+                        '<div class="cn-node-stat"><small>下一次转生</small><b data-cn-node="next">—</b></div>' +
+                        '<div class="cn-node-stat"><small>历史最高科技</small><b data-cn-node="best">—</b></div>' +
+                        '<div class="cn-node-stat"><small>转生次数</small><b data-cn-node="rb">—</b></div>' +
+                        '<div class="cn-node-stat" data-cn-node="threat-wrap"><small>无尽威胁倍率</small><b data-cn-node="threat">—</b></div>' +
+                        '</div>' +
+                        '<div class="cn-node-foot">存档已自动紧凑编码并压缩；旧版存档与导出文件仍可正常读取。</div>';
+                    var themeCard = app.querySelector(".cn-theme-card");
+                    if (themeCard && themeCard.parentNode === app) app.insertBefore(card, themeCard.nextSibling);
+                    else app.insertBefore(card, app.firstChild);
+                }
+                var info = g.ds.cn3PreviewNextNode();
+                setNodeField(card, "current", info.currentEra + " · 科技 " + info.current);
+                setNodeField(card, "next", info.nextEra + " · 科技 " + info.nextRank);
+                setNodeField(card, "best", "科技 " + info.bestRank);
+                setNodeField(card, "rb", info.rebirths + " 次");
+                setNodeField(card, "threat", info.endless ? "×" + (Math.round(info.threat * 100) / 100).toFixed(2) : "仅无尽难度生效");
+                var tw = card.querySelector('[data-cn-node="threat-wrap"]');
+                if (tw) tw.classList.toggle("is-off", !info.endless);
+            }
+        }
+
+        var tuto = document.querySelector(".tuto_bg");
+        if (tuto) {
+            var body = tuto.querySelector(".modal-body");
+            var list = tuto.querySelector(".modal-body .overflow-auto.d-flex.flex-column");
+            var gg = window.__cv3;
+            if (body && list && gg && gg.ds && gg.ds.cn3PreviewNextNode) {
+                var banner = tuto.querySelector(".cn-node-banner");
+                if (!banner) {
+                    banner = markNoTranslate(document.createElement("div"));
+                    banner.className = "cn-node-banner";
+                    banner.innerHTML =
+                        '<i class="fas fa-route" aria-hidden="true"></i>' +
+                        '<div><small>下一世轮回节点 · NEXT REBIRTH NODE</small><b></b><span></span></div>';
+                    body.insertBefore(banner, body.firstChild);
+                }
+                var bi = gg.ds.cn3PreviewNextNode();
+                var title = "「" + bi.nextEra + "」 · 科技等级 " + bi.nextRank;
+                var sub = (bi.endless ? "无尽威胁 ×" + bi.threat.toFixed(2) + " · " : "") +
+                    "历史最高科技 " + bi.bestRank + " · 已转生 " + bi.rebirths + " 次";
+                var bEl = banner.querySelector("b");
+                var sEl = banner.querySelector("span");
+                if (bEl && bEl.textContent !== title) bEl.textContent = title;
+                if (sEl && sEl.textContent !== sub) sEl.textContent = sub;
+            }
+        }
+    }
+
     function run() {
         enhanceTopbar();
         enhanceHome();
         enhanceThemeOptions();
+        enhanceNodeInfo();
         enhanceSidebar();
         enhanceBilingualHeadings();
         enhanceTabs();
