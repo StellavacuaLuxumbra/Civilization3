@@ -283,8 +283,9 @@
             var tags = document.createElement("div");
             tags.className = "cn-home-tags";
             var items = [
-                ["v3.6.0", "", "cn-home-tag cn-home-tag-ver"],
+                ["v3.7.0", "", "cn-home-tag cn-home-tag-ver"],
                 ["战术指挥", "Tactical Command", "cn-home-tag"],
+                ["军校", "Officer Academy", "cn-home-tag"],
                 ["无尽轮回", "Endless", "cn-home-tag"],
                 ["轮回节点", "Rebirth Node", "cn-home-tag"],
                 ["明暗主题", "Light & Dark", "cn-home-tag"],
@@ -530,6 +531,10 @@
             '<div class="cn-changelog-head"><div><h3>更新日志 <span>Changelog</span></h3><p>文明III 本地增强版</p></div>' +
             '<button type="button" class="cn-changelog-close" aria-label="关闭">×</button></div>' +
             '<div class="cn-changelog-body">' +
+            '<h4>v3.7.0 <small>新建筑「军校」 · 军官团加成</small></h4><ul>' +
+            '<li><b>新增建筑「军校 / Officer Academy」：</b>由「战术学」解锁，需要市政厅、兵营与训练中心。招募速度 +25%，本城城防 +25%；AI 会正常建造，轮回节点达到 8 级时也会随时代自动建成。</li>' +
+            '<li><b>战术战斗加成：</b>拥有任意军校的一方，在战术战斗中初始士气 +8，且敌方【斩首指挥】需要额外 1 回合才能击杀己方总督（3 回合，仍会被【固守】击退进度）。手动指挥与自动结算均生效，战前部署与战斗界面会显示军校加持标记；与现有「军事学院」的招募加成可叠加。</li>' +
+            '</ul>' +
             '<h4>v3.6.0 <small>战术指挥 · 回合制战斗重做</small></h4><ul>' +
             '<li><b>手动指挥回合制战斗：</b>选项页新增「战斗指挥」开关（默认手动指挥）。手动模式下，你主动进攻敌城的部队抵达时会暂停游戏并进入战术指挥界面：战前选择阵型、查看敌我兵力与工事，随后每回合选择战术指令与优先目标，并可随时自动委任或撤退；防御战、AI 混战与战斗模拟器仍由同一战术引擎自动结算。</li>' +
             '<li><b>策略与克制：</b>三种阵型（方圆 / 锋矢 / 雁行）× 六种战术（猛攻 / 固守 / 齐射 / 包抄 / 攻城 / 预备队）× 四种优先目标（均衡 / 压制远程 / 反制骑兵 / 斩首指挥）。新增士气系统与崩溃溃退、逐层攻城与城防减伤、兵种分工（步兵 / 骑兵 / 远程 / 攻城）与克制、多兵种协同 +8%、预备队每战一次强化。</li>' +

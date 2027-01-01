@@ -1,5 +1,5 @@
 /* ============================================================
-   文明III · 战术战斗系统（v3.6.0）
+   文明III · 战术战斗系统（v3.6.0+ / v3.7.0 军校加成）
    - 保留原兵种 / 科技 / 建筑 / 政策加成
    - 多回合战术战斗：阵型、士气、兵种分工、克制、
      逐层攻城、预备队、指挥目标、总督斩首
@@ -94,7 +94,7 @@
         balanced: { id: "balanced", name: "均衡", icon: "fa-balance-scale", desc: "常规目标分配，无额外偏向。" },
         ranged: { id: "ranged", name: "压制远程", icon: "fa-bullseye", desc: "优先打击远程 / 攻城；敌方有该类目标时伤害 +15%。" },
         mounted: { id: "mounted", name: "反制骑兵", icon: "fa-horse", desc: "优先打击骑兵；敌方有骑兵时伤害 +20%。" },
-        command: { id: "command", name: "斩首指挥", icon: "fa-skull", desc: "士气伤害 +30%；连续 2 回合（敌方未固守）可击杀敌方总督。" }
+        command: { id: "command", name: "斩首指挥", icon: "fa-skull", desc: "士气伤害 +30%；连续 2 回合（敌方未固守；敌方拥有军校时需 3 回合）可击杀敌方总督。" }
     };
 
     /* ---------- 基础工具 ---------- */
@@ -259,13 +259,30 @@
         if (!battle.started) applyFormationMorale(side);
     }
 
+    function ownsOfficerAcademy(ds, player) {
+        try {
+            var cities = player && player.cities;
+            if (!cities || !cities.length || !ds || !ds.hasBuilding) return false;
+            for (var i = 0; i < cities.length; i++) {
+                if (ds.hasBuilding(cities[i], "officer_academy")) return true;
+            }
+        } catch (e) { /* ignore */ }
+        return false;
+    }
+
+    function commandNeed(enemySide) {
+        return 2 + (enemySide && enemySide.officerAcademy ? 1 : 0);
+    }
+
     function makeSide(battle, army, isAttacker, ownerId, formation) {
         var player = playerOf(battle.ds, ownerId);
         var tmp = { counts: army.counts, stats: army.stats };
         var totals = roleTotals(tmp);
         var fortCount = countForts(battle);
+        var officerAcademy = ownsOfficerAcademy(battle.ds, player);
         var baseMorale = isAttacker ? 76 : 80;
         if (army.governor) baseMorale += 6;
+        if (officerAcademy) baseMorale += 8;
         if (!isAttacker) {
             baseMorale += fortCount * 3;
             if (battle.city && battle.city.capital) baseMorale += 4;
@@ -278,6 +295,7 @@
             support: army.support,
             stats: army.stats,
             governor: !!army.governor,
+            officerAcademy: officerAcademy,
             formation: formation || "line",
             baseMorale: baseMorale,
             morale: baseMorale,
@@ -890,7 +908,8 @@
                     return;
                 }
                 side.commandProgress = (side.commandProgress || 0) + 1;
-                if (side.commandProgress >= 2) {
+                var need = commandNeed(enemy);
+                if (side.commandProgress >= need) {
                     enemy.governor = false;
                     enemy.killedGovernor = true;
                     if (enemy.support) delete enemy.support.governor;
@@ -898,7 +917,7 @@
                     var extra = enemy.isAttacker ? "，且无法占领城市" : "，失去指挥加成";
                     addLog(battle, "crit", enemyName + "总督被斩首！士气 -14" + extra + "。");
                 } else {
-                    addLog(battle, "info", sideName + "斩首进度 " + side.commandProgress + "/2。");
+                    addLog(battle, "info", sideName + "斩首进度 " + side.commandProgress + "/" + need + "。");
                 }
             });
         }
@@ -1158,10 +1177,15 @@
         var eM = roleCount(enemy, "mounted") / eTot;
         var forts = countForts(battle);
         var tips = [];
+        var enemyNeed = commandNeed(d);
+        var ownNeed = commandNeed(a);
         if (a.killedGovernor) tips.push("总督已阵亡：本战无法占领城市，可考虑撤退保存兵力。");
         else if (!a.governor) tips.push("未携带总督：即使击溃守军也无法占领城市。");
-        if ((d.commandProgress || 0) > 0 && a.governor) tips.push("敌军斩首进度 " + Math.min(2, d.commandProgress) + "/2：使用【固守】可阻挠并击退进度！");
-        if (d.governor) tips.push("敌方总督在阵：连续 2 回合【斩首指挥】可击杀总督；敌方【固守】会阻挠进度。");
+        if (a.officerAcademy && d.officerAcademy) tips.push("双方均拥有军校：初始士气各 +8，互相斩首均需额外 1 回合。");
+        else if (a.officerAcademy) tips.push("我军拥有军校：初始士气 +8，敌方斩首我方总督需额外 1 回合。");
+        else if (d.officerAcademy) tips.push("敌军拥有军校：敌方初始士气 +8，我方斩首敌方总督需额外 1 回合。");
+        if ((d.commandProgress || 0) > 0 && a.governor) tips.push("敌军斩首进度 " + Math.min(ownNeed, d.commandProgress) + "/" + ownNeed + "：使用【固守】可阻挠并击退进度！");
+        if (d.governor) tips.push("敌方总督在阵：连续 " + enemyNeed + " 回合【斩首指挥】可击杀总督；敌方【固守】会阻挠进度。");
         if (forts > 0 && roleCount(a, "siege") > 0.1) tips.push("敌方尚有工事：使用【攻城】可快速拆除城墙/城堡/要塞，并减少守军远程反击。");
         if (forts > 0 && roleCount(a, "siege") <= 0.1) tips.push("敌方有工事而我军无攻城器械：守城减伤较高，建议集中兵力速战或先撤回。");
         if (eBack > 0.28 && roleCount(a, "mounted") > 0.1) tips.push("敌方远程/攻城较多：可用【包抄】配合骑兵切入后排。");
@@ -1204,7 +1228,8 @@
             '<div class="cn-tac-panel-title"><i class="fas fa-flag"></i><span>进攻方 · ' + battle.attackerName + '</span><small>我军</small></div>' +
             '<div class="cn-tac-role-summary">' + roleSummary(a) + '</div>' +
             '<div class="cn-tac-units">' + listUnits(a) + '</div>' +
-            '<div class="cn-tac-side-foot">' + (a.governor ? '<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>总督随军：可占领城市</span>' : '<span class="cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>未携带总督：无法占领城市</span>') + '</div>' +
+            '<div class="cn-tac-side-foot">' + (a.governor ? '<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>总督随军：可占领城市</span>' : '<span class="cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>未携带总督：无法占领城市</span>') +
+            (a.officerAcademy ? '<span class="cn-tac-ok"><i class="fas fa-graduation-cap"></i>军校：初始士气 +8 · 抗斩首 +1 回合</span>' : '') + '</div>' +
             '</section>' +
             '<section class="cn-tac-side-panel cn-tac-def-panel">' +
             '<div class="cn-tac-panel-title"><i class="fas fa-chess-rook"></i><span>防守方 · ' + battle.defenderName + ' · ' + battle.cityName + '</span><small>敌军</small></div>' +
@@ -1212,6 +1237,7 @@
             '<div class="cn-tac-units">' + listUnits(d) + '</div>' +
             '<div class="cn-tac-side-foot"><div class="cn-tac-forts">' + fortHtml(battle) + '</div>' +
             (d.governor ? '<span class="cn-tac-warn"><i class="fas fa-skull"></i>敌方总督在阵</span>' : '<span class="cn-tac-muted">敌方无总督</span>') +
+            (d.officerAcademy ? '<span class="cn-tac-warn"><i class="fas fa-graduation-cap"></i>敌军军校：士气 +8 · 斩首需 +1 回合</span>' : '') +
             '<span class="cn-tac-muted"><i class="fas fa-chess-board"></i>敌军阵型：' + (FORMATIONS[battle.def.formation] || FORMATIONS.line).name + '</span>' +
             '<span class="cn-tac-muted"><i class="fas fa-chess-rook"></i>' + cityDefInfo(battle) + '</span>' +
             '</div></section></div>' +
@@ -1248,8 +1274,9 @@
             var active = selF === id;
             var extra = "";
             if (id === "command" && d.governor) {
-                var prog = Math.min(2, (a.commandProgress || 0) + (selF === "command" ? 1 : 0));
-                extra = '<em class="cn-tac-prog">斩首 ' + prog + '/2</em>';
+                var need = commandNeed(d);
+                var prog = Math.min(need, (a.commandProgress || 0) + (selF === "command" ? 1 : 0));
+                extra = '<em class="cn-tac-prog">斩首 ' + prog + '/' + need + '</em>';
             }
             focusHtml += '<button type="button" class="cn-tac-focus' + (active ? " is-active" : "") + (rec.focus === id ? " is-suggested" : "") + '" data-tac-focus="' + id + '" title="' + f.desc + '">' +
                 '<i class="fas ' + f.icon + '"></i><span>' + f.name + '</span>' + extra + '</button>';
@@ -1267,9 +1294,9 @@
             '<div class="cn-tac-battle-grid">' +
             '<div class="cn-tac-armies">' +
             '<div class="cn-tac-army cn-tac-army-atk"><div class="cn-tac-panel-title"><span>我军</span><small>进攻方 · ' + fmtCount(totalCombat(a)) + '</small></div><div class="cn-tac-role-summary">' + roleSummary(a) + '</div><div class="cn-tac-units">' + listUnits(a) + '</div>' +
-            (a.governor ? '<div class="cn-tac-side-foot cn-tac-ok"><i class="fas fa-chess-king"></i>可占领城市</div>' : (a.killedGovernor ? '<div class="cn-tac-side-foot cn-tac-warn"><i class="fas fa-skull"></i>总督已阵亡：无法占领</div>' : '<div class="cn-tac-side-foot cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>无总督：无法占领</div>')) + '</div>' +
+            '<div class="cn-tac-side-foot">' + (a.governor ? '<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>可占领城市</span>' : (a.killedGovernor ? '<span class="cn-tac-warn"><i class="fas fa-skull"></i>总督已阵亡：无法占领</span>' : '<span class="cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>无总督：无法占领</span>')) + (a.officerAcademy ? '<span class="cn-tac-ok"><i class="fas fa-graduation-cap"></i>军校加持 · 士气 +8</span>' : '') + '</div></div>' +
             '<div class="cn-tac-army cn-tac-army-def"><div class="cn-tac-panel-title"><span>敌军 · ' + battle.cityName + '</span><small>防守方 · ' + fmtCount(totalCombat(d)) + '</small></div><div class="cn-tac-role-summary">' + roleSummary(d) + '</div><div class="cn-tac-units">' + listUnits(d) + '</div>' +
-            (d.governor ? '<div class="cn-tac-side-foot cn-tac-warn"><i class="fas fa-skull"></i>总督在阵 · 可被斩首</div>' : '<div class="cn-tac-side-foot cn-tac-muted">无总督</div>') + '</div>' +
+            '<div class="cn-tac-side-foot">' + (d.governor ? '<span class="cn-tac-warn"><i class="fas fa-skull"></i>总督在阵 · 可被斩首</span>' : '<span class="cn-tac-muted">无总督</span>') + (d.officerAcademy ? '<span class="cn-tac-warn"><i class="fas fa-graduation-cap"></i>军校 · 斩首需 +1 回合</span>' : '') + '</div></div>' +
             '</div>' +
             '<div class="cn-tac-orders">' +
             '<div class="cn-tac-section-label">战术指令 <small>TACTICS</small></div>' +
