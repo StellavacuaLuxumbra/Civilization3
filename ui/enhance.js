@@ -283,12 +283,12 @@
             var tags = document.createElement("div");
             tags.className = "cn-home-tags";
             var items = [
-                ["v3.5.0", "", "cn-home-tag cn-home-tag-ver"],
+                ["v3.6.0", "", "cn-home-tag cn-home-tag-ver"],
+                ["战术指挥", "Tactical Command", "cn-home-tag"],
                 ["无尽轮回", "Endless", "cn-home-tag"],
                 ["轮回节点", "Rebirth Node", "cn-home-tag"],
                 ["明暗主题", "Light & Dark", "cn-home-tag"],
                 ["帝国成就", "Achievements", "cn-home-tag"],
-                ["奇点时代", "Singularity Era", "cn-home-tag"],
                 ["奇遇宝珠", "Encounter Orb", "cn-home-tag"],
                 ["91×91 大地图", "Expanded Map", "cn-home-tag"]
             ];
@@ -530,6 +530,11 @@
             '<div class="cn-changelog-head"><div><h3>更新日志 <span>Changelog</span></h3><p>文明III 本地增强版</p></div>' +
             '<button type="button" class="cn-changelog-close" aria-label="关闭">×</button></div>' +
             '<div class="cn-changelog-body">' +
+            '<h4>v3.6.0 <small>战术指挥 · 回合制战斗重做</small></h4><ul>' +
+            '<li><b>手动指挥回合制战斗：</b>选项页新增「战斗指挥」开关（默认手动指挥）。手动模式下，你主动进攻敌城的部队抵达时会暂停游戏并进入战术指挥界面：战前选择阵型、查看敌我兵力与工事，随后每回合选择战术指令与优先目标，并可随时自动委任或撤退；防御战、AI 混战与战斗模拟器仍由同一战术引擎自动结算。</li>' +
+            '<li><b>策略与克制：</b>三种阵型（方圆 / 锋矢 / 雁行）× 六种战术（猛攻 / 固守 / 齐射 / 包抄 / 攻城 / 预备队）× 四种优先目标（均衡 / 压制远程 / 反制骑兵 / 斩首指挥）。新增士气系统与崩溃溃退、逐层攻城与城防减伤、兵种分工（步兵 / 骑兵 / 远程 / 攻城）与克制、多兵种协同 +8%、预备队每战一次强化。</li>' +
+            '<li><b>总督与情报：</b>总督提供士气与指挥加成；连续两回合【斩首指挥】（且敌方未【固守】）可击杀总督，进攻方总督阵亡将无法占领城市，【固守】可阻挠斩首进度。战斗界面显示敌军动向推测与军师建议，战报记录回合数、双方损失、摧毁工事与总督结果。</li>' +
+            '</ul>' +
             '<h4>v3.5.0 <small>无尽轮回 · 动态转生节点 · 存档瘦身</small></h4><ul>' +
             '<li><b>无尽轮回难度：</b>新增第五档难度「无尽轮回 / Endless」——AI 与蛮族持续进攻、无视时代限制，AI 产能与招募大幅提升，敌方强度随轮回节点与转生次数持续增长，外星据点更多更强，亡国概率大幅提升。</li>' +
             '<li><b>动态转生节点：</b>转生不再回到史前时代——根据历史最高科技、进度与转生次数计算动态节点；下一世你与所有文明一起从该节点开局，同步继承对应科技、建筑、人口、金币与军队，并点亮更大范围地图。选项页新增「轮回节点」信息卡，转生选文明弹窗显示下一世节点。</li>' +
@@ -715,7 +720,7 @@
                 '</div>' +
                 '<div class="cn-sim-stats"><span class="cn-sim-totals"></span><span class="cn-sim-forts"></span></div>' +
                 '<div class="cn-sim-outcome" data-state="idle"></div>' +
-                '<div class="cn-sim-rules">兵种克制：长矛兵克制骑兵（攻击 +80% / 防御 +50%）；骑兵突袭远程与攻城单位（攻击 +50%）；步 / 骑 / 远程或攻城混编时攻防 +8%；攻城器械按火力逐层摧毁城墙 → 城堡 → 要塞，并即时降低城防。</div>';
+                '<div class="cn-sim-rules">兵种克制：长矛兵结阵反击骑兵；骑兵包抄优先突袭远程 / 攻城；步 / 骑 / 远程或攻城混编时攻防 +8%；攻城器械按火力逐层摧毁城墙 → 城堡 → 要塞并即时降低城防。模拟沿用实战的战术引擎（阵型、士气、战术、斩首指挥）自动结算；手动模式下进攻敌城可进入回合制战术指挥。</div>';
             root.insertBefore(panel, root.firstChild);
         }
 
@@ -834,6 +839,197 @@
         updateThemeUI();
     }
 
+    /* ---------- 战斗报告：战术复盘卡片 ---------- */
+    function escapeHtml(text) {
+        return String(text === null || text === undefined ? "" : text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function pad2(n) {
+        n = Number(n) || 0;
+        return n < 10 ? "0" + n : String(n);
+    }
+
+    function fmtReportDate(value) {
+        var d = value instanceof Date ? value : new Date(value);
+        if (isNaN(d.getTime())) return "";
+        return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear() + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+    }
+
+    function tacticalReasonLabel(meta) {
+        if (!meta) return "";
+        switch (meta.reason) {
+            case "defender_rout": return "守军士气崩溃";
+            case "attacker_rout": return "进攻方士气崩溃";
+            case "defender_eliminated": return "守军全军覆没";
+            case "attacker_eliminated": return "进攻方全军覆没";
+            case "mutual": return "两败俱伤";
+            case "timeout": return "围攻超时";
+            default: return meta.winner === "attacker" ? "进攻方获胜" : "防守方获胜";
+        }
+    }
+
+    function enhanceReportDetail() {
+        var app = document.querySelector("app-reports");
+        if (!app) return;
+        var h4 = app.querySelector("h4");
+        var existing = app.querySelector(".cn-tac-report");
+        if (!h4) {
+            if (existing) existing.remove();
+            return;
+        }
+        var g = window.__cv3;
+        if (!g || !g.ds || !g.ds.data || !g.ds.data.reports) {
+            if (existing) existing.remove();
+            return;
+        }
+        var center = app.querySelector(".d-flex.text-center");
+        if (!center) {
+            if (existing) existing.remove();
+            return;
+        }
+        var dateEl = h4.querySelector("small");
+        var dateText = dateEl ? (dateEl.textContent || "").trim() : "";
+        var fromLink = center.querySelector(".mr-3 a[href*='game/city/']");
+        var toLink = center.querySelector(".mr-3 + div a[href*='game/city/']");
+        var fromId = fromLink ? parseInt((fromLink.getAttribute("href") || "").split("/").pop(), 10) : NaN;
+        var toId = toLink ? parseInt((toLink.getAttribute("href") || "").split("/").pop(), 10) : NaN;
+        var h4Text = h4.textContent || "";
+        var reports = g.ds.data.reports;
+        var report = null;
+        for (var i = reports.length - 1; i >= 0; i--) {
+            var r = reports[i];
+            if (!r || !r.tactical) continue;
+            if (dateText && fmtReportDate(r.date) !== dateText) continue;
+            if (!isNaN(fromId) && r.from_id !== fromId) continue;
+            if (!isNaN(toId) && r.to_id !== toId) continue;
+            if (isNaN(toId) && r.name && h4Text.indexOf(r.name) === -1) continue;
+            report = r;
+            break;
+        }
+        if (!report) {
+            if (existing) existing.remove();
+            return;
+        }
+        var meta = report.tactical;
+        var mineIsAtk = !!report.isAttacker;
+        var atkLoss = Math.max(0, Math.round((meta.atkStart || 0) - (meta.atkEnd || 0)));
+        var defLoss = Math.max(0, Math.round((meta.defStart || 0) - (meta.defEnd || 0)));
+        var myLoss = mineIsAtk ? atkLoss : defLoss;
+        var enemyLoss = mineIsAtk ? defLoss : atkLoss;
+        var myGovLost = mineIsAtk ? !!meta.governorLost : !!meta.enemyGovernorLost;
+        var enemyGovLost = mineIsAtk ? !!meta.enemyGovernorLost : !!meta.governorLost;
+        var myGovStart = mineIsAtk ? meta.atkGovStart : meta.defGovStart;
+        var enemyGovStart = mineIsAtk ? meta.defGovStart : meta.atkGovStart;
+        var myGovAlive = mineIsAtk ? meta.atkGovAlive : meta.defGovAlive;
+        var enemyGovAlive = mineIsAtk ? meta.defGovAlive : meta.atkGovAlive;
+        var govText = function (lost, started, alive) {
+            if (started === undefined) return lost ? "阵亡" : "—";
+            if (!started) return "无";
+            if (lost) return "阵亡";
+            if (alive === undefined) return "幸存";
+            return alive ? "幸存" : "阵亡";
+        };
+        var forts = (meta.fortLost && meta.fortLost.length) ? meta.fortLost.join("、") : "无";
+        var logs = Array.isArray(report.tacticalLog) ? report.tacticalLog : [];
+        var sig = [report.id || report.date || "", meta.rounds, meta.atkEnd, meta.defEnd, myLoss, logs.length].join("|");
+        if (existing && existing.dataset.cnTacSig === sig) {
+            if (existing.nextSibling !== center) center.parentNode.insertBefore(existing, center);
+            return;
+        }
+        if (!existing) {
+            existing = markNoTranslate(document.createElement("div"));
+            existing.className = "cn-tac-report";
+        }
+        existing.dataset.cnTacSig = sig;
+        var logHtml = "";
+        for (var j = 0; j < logs.length; j++) {
+            var item = logs[j];
+            var lineText = item && typeof item === "object" ? item.text : item;
+            var kind = item && typeof item === "object" && item.kind ? item.kind : "";
+            logHtml += '<div class="cn-tac-report-log-line' + (kind ? ' cn-tac-log-' + kind : '') + '">' + escapeHtml(lineText) + '</div>';
+        }
+        existing.innerHTML =
+            '<div class="cn-tac-report-head"><i class="fas fa-chess-knight" aria-hidden="true"></i><div>' +
+            '<b>战术复盘<small>TACTICAL DEBRIEF</small></b>' +
+            '<span>' + escapeHtml(tacticalReasonLabel(meta)) + ' · 共 ' + (meta.rounds || 0) + ' 回合</span>' +
+            '</div></div>' +
+            '<div class="cn-tac-report-grid">' +
+            '<div><small>我军损失</small><b>' + myLoss + '</b></div>' +
+            '<div><small>敌军损失</small><b>' + enemyLoss + '</b></div>' +
+            '<div><small>摧毁工事</small><b>' + escapeHtml(forts) + '</b></div>' +
+            '<div><small>我军总督</small><b>' + govText(myGovLost, myGovStart, myGovAlive) + '</b></div>' +
+            '<div><small>敌军总督</small><b>' + govText(enemyGovLost, enemyGovStart, enemyGovAlive) + '</b></div>' +
+            '<div><small>战斗结果</small><b>' + (report.victory ? "胜利" : report.defeat ? "失败" : "平局") + '</b></div>' +
+            '</div>' +
+            (logHtml ? '<div class="cn-tac-report-log">' + logHtml + '</div>' : '');
+        center.parentNode.insertBefore(existing, center);
+    }
+
+    /* ---------- 选项页：战斗指挥模式（手动回合制 / 自动委任） ---------- */
+    function getBattleMode() {
+        if (window.__cn3_tactical && window.__cn3_tactical.getMode) {
+            try { return window.__cn3_tactical.getMode() === "auto" ? "auto" : "manual"; } catch (e) { /* ignore */ }
+        }
+        try { return localStorage.getItem("cn3_battle_mode") === "auto" ? "auto" : "manual"; } catch (e) { return "manual"; }
+    }
+
+    function updateBattleUI() {
+        var mode = getBattleMode();
+        var choices = document.querySelectorAll(".cn-battle-choice");
+        for (var i = 0; i < choices.length; i++) {
+            var active = choices[i].getAttribute("data-cn-battle-set") === mode;
+            if (choices[i].classList.contains("active") !== active) choices[i].classList.toggle("active", active);
+            choices[i].setAttribute("aria-pressed", active ? "true" : "false");
+        }
+    }
+
+    function setBattleMode(mode) {
+        mode = mode === "auto" ? "auto" : "manual";
+        if (window.__cn3_tactical && window.__cn3_tactical.setMode) {
+            try { window.__cn3_tactical.setMode(mode); } catch (e) { /* ignore */ }
+        }
+        try { localStorage.setItem("cn3_battle_mode", mode); } catch (e) { /* ignore */ }
+        updateBattleUI();
+    }
+
+    function enhanceBattleOptions() {
+        var app = document.querySelector("app-options");
+        if (!app) return;
+        if (!app.querySelector(".cn-battle-card")) {
+            var card = markNoTranslate(document.createElement("div"));
+            card.className = "cn-node-card cn-battle-card";
+            card.innerHTML =
+                '<div class="cn-node-head"><i class="fas fa-chess-knight" aria-hidden="true"></i><div>' +
+                '<b>战斗指挥<small>BATTLE COMMAND</small></b>' +
+                '<p>手动模式下，你主动发起的攻城战将进入回合制战术指挥（可随时自动委任或撤退）；防御战、AI 混战与模拟器自动结算。</p>' +
+                '</div></div>' +
+                '<div class="cn-battle-choices" role="group" aria-label="战斗指挥">' +
+                '<button type="button" class="cn-battle-choice" data-cn-battle-set="manual" aria-pressed="false">' +
+                '<i class="fas fa-chess-knight" aria-hidden="true"></i><span>手动指挥<small>回合制战术 · 阵型 / 士气 / 斩首</small></span></button>' +
+                '<button type="button" class="cn-battle-choice" data-cn-battle-set="auto" aria-pressed="false">' +
+                '<i class="fas fa-forward" aria-hidden="true"></i><span>自动委任<small>同一战术引擎自动结算</small></span></button>' +
+                '</div>' +
+                '<div class="cn-node-foot">手动模式仅拦截你主动进攻敌城的部队，不会影响防御战与 AI 之间的战斗。</div>';
+            var nodeCard = app.querySelector(".cn-node-card:not(.cn-battle-card)");
+            var themeCard = app.querySelector(".cn-theme-card");
+            if (nodeCard && nodeCard.parentNode === app) app.insertBefore(card, nodeCard.nextSibling);
+            else if (themeCard && themeCard.parentNode === app) app.insertBefore(card, themeCard.nextSibling);
+            else app.insertBefore(card, app.firstChild);
+            var btns = card.querySelectorAll(".cn-battle-choice");
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].addEventListener("click", function () {
+                    setBattleMode(this.getAttribute("data-cn-battle-set"));
+                });
+            }
+        }
+        updateBattleUI();
+    }
+
     /* ---------- 选项页：轮回节点信息卡 + 转生弹窗节点预览 ---------- */
     function setNodeField(card, key, value) {
         var el = card.querySelector('[data-cn-node="' + key + '"]');
@@ -909,6 +1105,7 @@
         enhanceHome();
         enhanceThemeOptions();
         enhanceNodeInfo();
+        enhanceBattleOptions();
         enhanceSidebar();
         enhanceBilingualHeadings();
         enhanceTabs();
@@ -916,6 +1113,7 @@
         cleanupDeadOptions();
         cleanupSupportPage();
         enhanceSimulator();
+        enhanceReportDetail();
         if (window.__cn3_achievements && window.__cn3_achievements.ensureNav) {
             window.__cn3_achievements.ensureNav();
         }
