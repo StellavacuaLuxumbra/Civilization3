@@ -4390,3 +4390,983 @@ html[data-cn-theme="light"] .cn-lang-choice > i {
     font-size: 11px;
   }
 }
+
+/* ---------- 14. 移动端适配（v3.8.0，<= 820px / <= 480px） ---------- */
+.cn-mobile-menu-btn,
+.cn-mobile-drawer-head,
+.cn-mobile-backdrop {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
+  body {
+    background-attachment: scroll;
+  }
+
+  button,
+  a,
+  .list-group-item,
+  .cursor-pointer,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 顶栏：紧凑双行，资源芯片 + 操作按钮 */
+  app-topbar nav {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center;
+    gap: 4px 5px;
+    min-height: 0;
+    padding: 5px 6px !important;
+    padding-left: calc(6px + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(6px + env(safe-area-inset-right, 0px)) !important;
+  }
+
+  app-topbar nav .cn-mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid rgba(232, 193, 112, .28);
+    background: rgba(255, 255, 255, .055);
+    color: var(--cn-gold-2);
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  app-topbar nav .cn-mobile-menu-btn:active {
+    background: rgba(232, 193, 112, .22);
+  }
+
+  app-topbar nav .cn-brand {
+    display: none;
+  }
+
+  app-topbar nav > div:not(.ml-auto),
+  app-topbar nav > a:not(.cn-brand) {
+    min-height: 28px;
+    max-width: 100%;
+    gap: 3px;
+    padding: 2px 5px !important;
+    font-size: 11px;
+    line-height: 1.15;
+  }
+
+  app-topbar nav > div:not(.ml-auto) i,
+  app-topbar nav > a:not(.cn-brand) i {
+    font-size: 10px;
+  }
+
+  app-topbar nav .text-90 {
+    font-size: 11px !important;
+  }
+
+  app-topbar nav .text-truncate {
+    line-height: 1.2;
+    max-width: 74px !important;
+  }
+
+  app-topbar nav > .ml-auto {
+    flex: 0 0 100%;
+    width: 100%;
+    margin-left: 0 !important;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 4px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, .07);
+  }
+
+  app-topbar nav > .ml-auto > span.cursor-pointer {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 auto;
+    padding: 0 !important;
+  }
+
+  app-topbar nav > .ml-auto > span.cursor-pointer:has(> .fa-expand-arrows-alt) {
+    display: none;
+  }
+
+  app-topbar nav > .ml-auto .btn-group {
+    margin-right: 0 !important;
+    flex: 0 1 auto;
+  }
+
+  app-topbar nav .btn-group > .btn {
+    height: 32px;
+  }
+
+  app-topbar nav .btn-group.mr-2 > .btn:first-child {
+    min-width: 0;
+    width: auto !important;
+    padding: 0 8px !important;
+    font-size: 11.5px;
+  }
+
+  app-topbar nav .btn-group.dropdown > .dropdown-toggle {
+    width: 30px !important;
+    min-width: 30px !important;
+  }
+
+  app-topbar nav .cn-lang-toggle,
+  app-topbar nav .cn-theme-toggle {
+    flex: 0 0 auto;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+
+  app-topbar nav .btn-outline-warning {
+    height: 32px;
+    padding: 0 8px !important;
+    font-size: 11px;
+  }
+
+  /* 侧栏抽屉 */
+  .cn-sidebar-slot {
+    flex: 0 0 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    overflow: visible !important;
+  }
+
+  app-leftmenu {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1200;
+    display: block;
+    width: min(86vw, 310px);
+    height: auto;
+    transform: translateX(-104%);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform .22s ease, visibility .22s ease;
+  }
+
+  body.cn-mobile-nav-open app-leftmenu {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    box-shadow: 14px 0 44px rgba(0, 0, 0, .6);
+  }
+
+  app-leftmenu > div {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    padding: 62px 10px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  app-leftmenu .list-group .list-group-item {
+    min-height: 46px;
+    padding: 8px 12px !important;
+    font-size: 14.5px;
+  }
+
+  app-leftmenu .cn-nav-zh {
+    font-size: 14.5px;
+    white-space: normal;
+  }
+
+  app-leftmenu .cn-nav-en {
+    font-size: 9.5px;
+  }
+
+  app-leftmenu .list-group.list-group-min {
+    width: 100% !important;
+    align-items: stretch;
+  }
+
+  app-leftmenu .list-group.list-group-min .list-group-item {
+    width: 100%;
+    height: auto;
+    min-height: 46px;
+    justify-content: center;
+  }
+
+  .cn-mobile-drawer-head {
+    display: flex;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 15;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 10px 0 14px;
+    background: linear-gradient(180deg, rgba(15, 27, 50, .98), rgba(10, 18, 34, .98));
+    border-bottom: 1px solid var(--cn-line);
+  }
+
+  .cn-mobile-drawer-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #ffe9b5;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .08em;
+  }
+
+  .cn-mobile-drawer-brand img {
+    width: 28px;
+    height: 28px;
+    display: block;
+  }
+
+  .cn-mobile-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--cn-line-soft);
+    background: rgba(255, 255, 255, .055);
+    color: var(--cn-gold-2);
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .cn-mobile-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    background: rgba(2, 6, 14, .68);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease;
+  }
+
+  body.cn-mobile-nav-open {
+    overflow: hidden;
+  }
+
+  body.cn-mobile-nav-open .cn-mobile-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* 主内容区域占满屏宽 */
+  app-game .container-fluid {
+    min-height: 0;
+  }
+
+  app-game .container-fluid > .d-flex {
+    min-height: 0;
+  }
+
+  app-game .container-fluid > .d-flex > .flex-fill {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* 首页 */
+  app-home .homepage {
+    padding: 8px;
+  }
+
+  app-home .homepage > .cn-lang-home {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: 122px;
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+
+  app-home .homepage > .cn-theme-home {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: 10px;
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+
+  app-home .homepage > div:not(.position-absolute) {
+    width: 100% !important;
+    max-width: 100%;
+    max-height: calc(100vh - 68px);
+    padding: 16px 14px 20px;
+    border-radius: 20px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cn-home-brand img {
+    width: 58px;
+    height: 58px;
+  }
+
+  app-home .homepage h1.display-1 {
+    font-size: clamp(40px, 13.5vw, 62px);
+    letter-spacing: .04em;
+  }
+
+  app-home .homepage h1.display-1 > div {
+    letter-spacing: .22em;
+    text-indent: .22em;
+  }
+
+  .cn-home-tagline {
+    font-size: 12.5px;
+    letter-spacing: .04em;
+  }
+
+  .cn-home-tags {
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+
+  .cn-home-tag {
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+
+  app-home .homepage .btn-block {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 14.5px;
+    margin: 7px 0;
+  }
+
+  app-home .homepage .btn-dark.w-50,
+  app-home .homepage .btn-secondary.w-50,
+  app-home .homepage .btn-primary.w-50 {
+    min-height: 40px;
+  }
+
+  app-home .homepage .card {
+    padding: 10px;
+  }
+
+  /* 新游戏设置 / 选择文明 / 读档等内页：压缩顶部品牌区，难度卡片双列 */
+  app-home .homepage > div:not(.position-absolute):has(input) .cn-home-brand,
+  app-home .homepage > div:not(.position-absolute):has(.overflow-auto.border) .cn-home-brand {
+    display: none;
+  }
+
+  app-home .homepage > div:not(.position-absolute):has(input) h1.display-1,
+  app-home .homepage > div:not(.position-absolute):has(.overflow-auto.border) h1.display-1 {
+    margin-top: 2px;
+    margin-bottom: 4px;
+    font-size: 34px;
+  }
+
+  app-home .homepage > div:not(.position-absolute):has(input) h1.display-1 > div,
+  app-home .homepage > div:not(.position-absolute):has(.overflow-auto.border) h1.display-1 > div {
+    margin-top: 0 !important;
+  }
+
+  app-home .homepage > div:not(.position-absolute):has(input) .d-flex:has(> .card.card-body.cursor-pointer) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px;
+    width: 100%;
+  }
+
+  app-home .homepage > div:not(.position-absolute):has(input) .d-flex:has(> .card.card-body.cursor-pointer) > .card.card-body.cursor-pointer {
+    flex: none !important;
+    width: auto !important;
+    min-height: 0;
+    margin: 0 !important;
+    padding: 8px 9px !important;
+    border-radius: 12px;
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
+  app-home .homepage > div:not(.position-absolute):has(input) .d-flex:has(> .card.card-body.cursor-pointer) > .card.card-body.cursor-pointer b,
+  app-home .homepage > div:not(.position-absolute):has(input) .d-flex:has(> .card.card-body.cursor-pointer) > .card.card-body.cursor-pointer strong {
+    font-size: 13px;
+  }
+
+  app-home .homepage > div:not(.position-absolute):has(input) .d-flex:has(> .card.card-body.cursor-pointer) > .card.card-body.cursor-pointer ul {
+    margin: 3px 0 0;
+    padding-left: 15px;
+  }
+
+  app-home .homepage > div:not(.position-absolute):has(input) .d-flex:has(> .card.card-body.cursor-pointer) > .card.card-body.cursor-pointer li {
+    font-size: 11px;
+    line-height: 1.38;
+  }
+
+  /* 城市页：纵向滚动，面板全宽 */
+  app-citycontainer > div {
+    padding: 0 8px 6px;
+  }
+
+  app-citytopmenu nav {
+    flex-wrap: wrap;
+    gap: 3px 8px;
+    margin: 6px 0 !important;
+    padding: 6px 8px !important;
+    font-size: 12px;
+  }
+
+  app-citytopmenu nav > div {
+    font-size: 12px;
+    gap: 3px;
+  }
+
+  app-citytopmenu nav > div > b {
+    font-size: 14px;
+  }
+
+  app-citycontainer > div > .row.flex-fill {
+    flex-wrap: wrap !important;
+    align-content: flex-start;
+    gap: 10px;
+    padding: 0 0 8px !important;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  app-citycontainer > div > .row.flex-fill > .col-6 {
+    flex: 1 1 100%;
+    height: auto !important;
+    max-height: none;
+    min-height: 0;
+    padding: 11px 12px;
+    overflow: visible;
+  }
+
+  app-citycontainer > div > .row.flex-fill > .col-3 {
+    flex: 1 1 100%;
+    height: 420px !important;
+    min-height: 0;
+    padding: 11px 12px;
+  }
+
+  app-citycontainer .table td {
+    padding: .38rem .35rem !important;
+    font-size: 13px;
+  }
+
+  app-citycontainer .table .btn {
+    min-width: 34px;
+    min-height: 34px;
+    padding: .2rem .5rem;
+    font-size: .82rem;
+  }
+
+  app-citycontainer .btn-link {
+    min-height: 36px;
+  }
+
+  app-citycontainer .form-check {
+    min-height: 34px;
+  }
+
+  app-citycontainer input[type="checkbox"],
+  app-citycontainer input[type="radio"] {
+    width: 20px;
+    height: 20px;
+  }
+
+  app-citycontainer .table select {
+    height: 34px;
+    font-size: 14px !important;
+  }
+
+  app-citycontainer > div > .row.border-top {
+    gap: 6px;
+    padding: 6px 4px 0 !important;
+  }
+
+  app-citycontainer > div > .row.border-top .btn-link {
+    width: 100%;
+    min-height: 40px;
+    padding: 5px 8px;
+    font-size: 12.5px;
+  }
+
+  app-citycontainer > div > .row.border-top b {
+    font-size: 14.5px;
+  }
+
+  app-citytroops .h-40,
+  app-citybuildings .h-40 {
+    height: 45% !important;
+  }
+
+  app-citytroops .h-60,
+  app-citybuildings .h-60 {
+    height: 55% !important;
+  }
+
+  app-citytroops .flex-fill.overflow-auto,
+  app-citybuildings .flex-fill.overflow-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  app-citytroops .flex-fill.overflow-auto > .d-flex,
+  app-citybuildings .flex-fill.overflow-auto > div {
+    padding: 5px 6px !important;
+    font-size: 13px;
+  }
+
+  app-citytroops .flex-fill.overflow-auto .btn,
+  app-citybuildings .flex-fill.overflow-auto .btn {
+    min-width: 32px;
+    min-height: 32px;
+    padding: .16rem .47rem;
+  }
+
+  /* 科技树 */
+  app-science {
+    padding: 10px 8px 6px !important;
+    overflow: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  app-science > div {
+    padding: 10px 10px 6px !important;
+  }
+
+  app-science .bg-dark.p-4 {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    border-radius: 12px;
+  }
+
+  app-science svg {
+    min-width: 760px;
+    height: auto;
+    display: block;
+  }
+
+  /* 世界地图 */
+  app-world > div.position-relative.h-100.bg-dark {
+    touch-action: none;
+  }
+
+  app-world .map-menu {
+    max-width: calc(100vw - 16px);
+    padding: 4px 6px !important;
+  }
+
+  app-world .menu-list {
+    flex-wrap: wrap;
+  }
+
+  app-world .menu-list > div {
+    width: 34px !important;
+    height: 34px !important;
+    line-height: 34px !important;
+    margin: 2px !important;
+    font-size: 15px !important;
+  }
+
+  app-world .menu-desc {
+    white-space: normal;
+    line-height: 1.4;
+  }
+
+  app-world .position-relative.h-100 > div.position-absolute.flex-column {
+    top: 8px !important;
+    right: 8px !important;
+  }
+
+  app-world .position-relative.h-100 > div.position-absolute.flex-column .btn-light {
+    width: 40px;
+    height: 40px;
+  }
+
+  app-world .position-relative.h-100 > div.position-absolute.d-flex:not(.flex-column) {
+    right: 8px !important;
+    left: 8px !important;
+    bottom: 8px !important;
+    justify-content: center;
+    gap: 8px;
+    padding: 5px 8px;
+    flex-wrap: wrap;
+  }
+
+  /* 内容页通用 */
+  app-empire,
+  app-policies,
+  app-reports,
+  app-attacks,
+  app-simulator,
+  app-diplomacy,
+  app-powers,
+  app-deity,
+  app-daily,
+  app-notifications,
+  app-help,
+  app-support,
+  app-options {
+    padding: 12px 10px calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* 标签页横向滑动（帝国外交 / 帮助 / 设置等） */
+  .nav-tabs,
+  .nav-pills {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .nav-tabs::-webkit-scrollbar,
+  .nav-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-tabs .nav-link,
+  .nav-pills .nav-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  /* 帝国页（app-home 内的标签页 + 表格） */
+  app-home:has(ngb-tabset) {
+    display: block;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  app-home:has(ngb-tabset) > ngb-tabset {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  app-home:has(ngb-tabset) > ngb-tabset > .nav-tabs {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0 8px 2px;
+    border-bottom: 1px solid var(--cn-line-soft);
+  }
+
+  app-home:has(ngb-tabset) > ngb-tabset > .nav-tabs .nav-link {
+    padding: .5rem .65rem;
+    font-size: 13px;
+  }
+
+  app-home:has(ngb-tabset) .tab-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  app-home:has(ngb-tabset) .tab-pane {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px 10px calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  app-home:has(ngb-tabset) .tab-pane table {
+    width: auto;
+    min-width: 100%;
+    white-space: nowrap;
+    font-size: 12.5px;
+  }
+
+  app-home:has(ngb-tabset) .tab-pane table td,
+  app-home:has(ngb-tabset) .tab-pane table th {
+    padding: .4rem .45rem !important;
+  }
+
+  app-home:has(ngb-tabset) h1,
+  app-home:has(ngb-tabset) h2 {
+    font-size: 1.35rem;
+  }
+
+  app-home:has(ngb-tabset) h3 {
+    font-size: 1.15rem;
+  }
+
+  /* 帮助页表格：首列标签不竖排 */
+  app-help table td:first-child,
+  app-help table th:first-child {
+    white-space: nowrap;
+    width: 1%;
+    min-width: 3.2em;
+  }
+
+  app-help table td {
+    line-height: 1.55;
+  }
+
+  app-empire h1,
+  app-options h1,
+  app-help h1,
+  app-support h1,
+  app-policies h1 {
+    font-size: 1.5rem;
+  }
+
+  app-empire table,
+  app-diplomacy table,
+  app-powers table,
+  app-reports table,
+  app-attacks table,
+  app-simulator table,
+  app-policies table {
+    font-size: 12.5px;
+  }
+
+  app-empire table td,
+  app-empire table th,
+  app-diplomacy table td,
+  app-diplomacy table th,
+  app-reports table td,
+  app-reports table th,
+  app-attacks table td,
+  app-attacks table th,
+  app-powers table td,
+  app-powers table th {
+    padding: .4rem .45rem !important;
+  }
+
+  app-diplomacy table .btn,
+  app-reports table .btn,
+  app-attacks table .btn,
+  app-powers table .btn {
+    min-height: 34px;
+    padding: .22rem .55rem;
+  }
+
+  app-options .card-body,
+  app-support .card-body,
+  app-deity .card-body {
+    padding: 12px;
+  }
+
+  app-options .cn-theme-card,
+  app-options .cn-theme-card.cn-lang-card,
+  app-options .cn-node-card,
+  app-options .cn-battle-card {
+    padding: 12px;
+  }
+
+  .cn-node-grid {
+    gap: 6px;
+  }
+
+  .cn-sim-panel {
+    padding: 10px;
+  }
+
+  .cn-sim-toolbar .btn {
+    flex: 1 1 auto;
+    min-height: 38px;
+  }
+
+  .cn-sim-panel input {
+    max-width: 78px;
+  }
+
+  /* 输入框避免 iOS 聚焦自动放大 */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea,
+  .form-control,
+  .custom-select {
+    font-size: 16px !important;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* 弹窗 / 浮窗 / 提示 */
+  .modal-dialog,
+  ngb-modal-window .modal-dialog {
+    margin: .5rem;
+    max-width: calc(100vw - 1rem);
+  }
+
+  .modal-content {
+    border-radius: 16px;
+  }
+
+  .popover {
+    max-width: calc(100vw - 16px);
+  }
+
+  .dropdown-menu {
+    max-width: calc(100vw - 12px);
+  }
+
+  .tuto_bg > div {
+    width: calc(100vw - 20px);
+    padding: 18px 16px 16px;
+    border-radius: 16px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+  }
+
+  .tuto_bg h1,
+  .tuto_bg h2,
+  .tuto_bg h3,
+  .tuto_bg h4 {
+    font-size: 18px;
+  }
+
+  .tuto_bg p {
+    font-size: 14.5px;
+    line-height: 1.65;
+  }
+
+  .cn-changelog-mask {
+    padding: 8px;
+  }
+
+  .cn-changelog-card {
+    max-width: 100%;
+    max-height: calc(100vh - 16px);
+    border-radius: 16px;
+  }
+
+  .cn-changelog-head {
+    padding: 12px 14px 10px;
+  }
+
+  .cn-changelog-body {
+    padding: 12px 14px 16px;
+  }
+
+  /* 右下角神祇 / 每日奖励快捷入口：移动端避开底部切换条 */
+  app-game > .bounce {
+    width: 42px;
+    height: 42px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  app-game > .bounce[routerlink="/game/daily"] {
+    right: 12px !important;
+  }
+
+  app-game > .bounce[routerlink="/game/deity"] {
+    right: 60px !important;
+  }
+
+  app-game:has(app-citycontainer) > .bounce {
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  app-game:has(app-world) > .bounce {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  app-topbar nav {
+    gap: 4px;
+  }
+
+  app-topbar nav .text-truncate {
+    max-width: 82px !important;
+  }
+
+  app-topbar nav > .ml-auto {
+    gap: 3px;
+  }
+
+  app-topbar nav .btn-group.mr-2 > .btn:first-child {
+    padding: 0 7px !important;
+  }
+
+  app-topbar nav .btn-outline-warning {
+    padding: 0 6px !important;
+    font-size: 10.5px;
+  }
+
+  app-home .homepage > .cn-lang-home {
+    right: 112px;
+  }
+
+  app-home .homepage > div:not(.position-absolute) {
+    padding: 14px 12px 18px;
+  }
+
+  .cn-home-tag {
+    font-size: 10.5px;
+  }
+
+  app-citycontainer > div > .row.flex-fill > .col-3 {
+    height: 400px !important;
+  }
+
+  app-citycontainer > div > .row.border-top {
+    padding-right: 4px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  app-topbar nav > div:not(.ml-auto),
+  app-topbar nav > a:not(.cn-brand) {
+    gap: 2px;
+    padding: 2px 4px !important;
+    font-size: 10.5px;
+  }
+
+  app-topbar nav .text-truncate {
+    max-width: 54px !important;
+  }
+}
+
+html[data-cn-theme="light"] app-topbar nav .cn-mobile-menu-btn {
+  border-color: rgba(154, 106, 34, .28);
+  background: rgba(255, 255, 255, .66);
+  color: var(--cn-gold-2);
+}
+
+html[data-cn-theme="light"] .cn-mobile-drawer-head {
+  background: linear-gradient(180deg, rgba(255, 253, 248, .99), rgba(246, 240, 228, .99));
+  border-bottom-color: rgba(154, 106, 34, .26);
+}
+
+html[data-cn-theme="light"] .cn-mobile-drawer-brand {
+  color: var(--cn-gold-2);
+}
+
+html[data-cn-theme="light"] .cn-mobile-drawer-close {
+  border-color: rgba(154, 106, 34, .28);
+  background: rgba(255, 255, 255, .66);
+  color: var(--cn-gold-2);
+}
+
+html[data-cn-theme="light"] .cn-mobile-backdrop {
+  background: rgba(40, 30, 14, .45);
+}

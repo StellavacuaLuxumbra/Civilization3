@@ -382,6 +382,7 @@
             tags.className = "cn-home-tags";
             var items = [
                 ["v3.8.0", "", "cn-home-tag cn-home-tag-ver"],
+                [T("手机适配", "Mobile Ready"), "Mobile Ready", "cn-home-tag"],
                 [T("战术指挥", "Tactical Command"), "Tactical Command", "cn-home-tag"],
                 [T("军校", "Officer Academy"), "Officer Academy", "cn-home-tag"],
                 [T("无尽轮回", "Endless"), "Endless", "cn-home-tag"],
@@ -632,13 +633,23 @@
             T('<div class="cn-changelog-head"><div><h3>更新日志 <span>Changelog</span></h3><p>文明III 本地增强版</p></div>', "<div class=\"cn-changelog-head\"><div><h3>Changelog <span>Changelog</span></h3><p>Civilization III Enhanced Edition</p></div>") +
             T('<button type="button" class="cn-changelog-close" aria-label="关闭">×</button></div>', "<button type=\"button\" class=\"cn-changelog-close\" aria-label=\"Close\">×</button></div>") +
             '<div class="cn-changelog-body">' +
-            T('<h4>v3.8.0 <small>完整汉化 · 中英文切换</small></h4><ul>' +
+            T('<h4>v3.8.0 <small>完整汉化 · 中英文切换 · 手机版 · 多战场 · 驻军分配 · 行军驿站</small></h4><ul>' +
                 '<li><b>完整汉化：</b>补全帮助页面（含改良设施 / 地形 / 宗教 / 战争 / 外交 / 金币等章节）、建造与科技说明、动态消息、按钮与悬浮提示等遗漏文本；新增 title / placeholder / aria-label 属性翻译，界面与提示基本不再夹杂英文。</li>' +
                 '<li><b>中英文切换：</b>选项页新增「界面语言」卡片，首页右上角与游戏顶栏也提供快捷切换（默认简体中文）。支持 <b>简体中文</b> 与 <b>English</b>：英文模式保留游戏原版英文，并同步切换战术指挥、战报复盘、成就、奇遇、模拟器、选项卡片与更新日志等全部自定义界面；切换前自动保存进度，语言偏好保存在 localStorage（cn3_lang）。</li>' +
+                '<li><b>手机版适配：</b>侧栏改为抽屉导航，顶栏压缩为紧凑双行；城市、科技树、世界地图、选项、帮助、模拟器、弹窗与表单全面适配触屏；世界地图支持单指拖动与双指缩放；标签页可横向滑动，新游戏难度卡片双列显示；适配刘海屏安全区与 iOS 输入不缩放。</li>' +
+                '<li><b>多战场与战斗提示：</b>战斗过程中有新部队抵达时弹出「新部队到来！」提示并新增战斗标签页；同时发生多场战斗时以标签页并存，切换标签会保留各自阵型、回合与战况；敌军进攻也会弹出「守卫战」提示并进入手动守卫作战（可自动委任，守卫战不可撤退）。</li>' +
+                '<li><b>攻占驻军分配：</b>攻占城市后不再自动撤回全部部队：弹出驻军分配窗口，默认全部留守，可按兵种调整留守数量；未留守部队携带战利品返回出发城市，避免占领后的城市无人驻守。</li>' +
+                '<li><b>行军驿站（新建筑）：</b>由「骑术」解锁，需要市政厅与马厩；从本城出发的部队与人员行军速度 <b>+35%</b>，覆盖进攻、返回、侦察兵、工人与考古学家移动，可与道路 / 铁路倍率叠加。</li>' +
+                '<li><b>城市名完整汉化：</b>补全 26 个文明共 1035 条（1026 个不重复）城市名的中文译名，世界地图、城市列表、顶栏、战报与提示同步显示中文；英文模式保留原版英文城市名。</li>' +
                 '</ul>',
-                '<h4>v3.8.0 <small>Full Localization · Chinese/English Switch</small></h4><ul>' +
+                '<h4>v3.8.0 <small>Full Localization · Chinese/English · Mobile · Multi-Battle · Garrison · March Relay</small></h4><ul>' +
                 '<li><b>Full Chinese localization:</b> filled missing translations across Help (improvements / terrain / religion / war / diplomacy / gold sections), building and tech descriptions, dynamic messages, buttons and tooltips; added title / placeholder / aria-label attribute translation so the interface is no longer mixed with English.</li>' +
                 '<li><b>Chinese / English switch:</b> Options adds an Interface Language card, with quick toggles at the home corner and in the topbar (Simplified Chinese by default). Supports <b>Chinese</b> and <b>English</b>: English mode keeps the original game text and also translates all custom UI including Tactical Command, Tactical Debrief, Achievements, Encounters, Simulator panel, Options cards and Changelog. Progress is saved before reload; preference is stored in localStorage (cn3_lang).</li>' +
+                '<li><b>Mobile support:</b> the sidebar becomes an off-canvas drawer and the topbar shrinks to two compact rows; city, tech tree, world map, options, help, simulator, modals and forms are touch-friendly; the world map supports one-finger pan and pinch zoom; tabs scroll horizontally and new-game difficulty cards use two columns; notch safe areas and iOS input zoom are handled.</li>' +
+                '<li><b>Multi-battle tabs & notices:</b> when new troops arrive during a battle, a "New troops have arrived!" notice appears and a new battle tab is added; simultaneous battles coexist as tabs that preserve each battle\'s formation, round and log when switched; enemy attacks trigger a "Defense battle!" notice and open manual defense (auto-resolve available; retreat disabled in defense).</li>' +
+                '<li><b>Garrison assignment:</b> after capturing a city, troops no longer automatically return in full: a garrison dialog opens with all troops kept by default, allowing per-unit adjustments; unkept troops return home with plunder, so captured cities are not left undefended.</li>' +
+                '<li><b>March Relay (new building):</b> unlocked by Horseriding; requires Town Hall and Stables. Troops and personnel marching from this city gain <b>+35%</b> speed, covering attacks, returns, scouts, workers and archaeologists, stacking with road / railroad multipliers.</li>' +
+                '<li><b>Full city-name localization:</b> Chinese names for all 1035 (1026 unique) city names across 26 civilizations, applied to the world map, city lists, topbar, reports and notices; English mode keeps original English city names.</li>' +
                 '</ul>') +
             T('<h4>v3.7.0 <small>新建筑「军校」 · 军官团加成</small></h4><ul>', "<h4>v3.7.0 <small>New Building \"Officer Academy\" · Officer Corps Bonuses</small></h4><ul>") +
             T('<li><b>新增建筑「军校 / Officer Academy」：</b>由「战术学」解锁，需要市政厅、兵营与训练中心。招募速度 +25%，本城城防 +25%；AI 会正常建造，轮回节点达到 8 级时也会随时代自动建成。</li>', "<li><b>New building \"Officer Academy\":</b> unlocked by Tactics; requires Town Hall, Barracks and Training Center. +25% recruitment speed, +25% city defense; AI builds it normally and Rebirth Node 8 grants it automatically with the era's buildings.</li>") +
@@ -1152,7 +1163,7 @@
             card.innerHTML =
                 '<div class="cn-node-head"><i class="fas fa-chess-knight" aria-hidden="true"></i><div>' +
                 T('<b>战斗指挥<small>BATTLE COMMAND</small></b>', "<b>Battle Command<small>BATTLE COMMAND</small></b>") +
-                T('<p>手动模式下，你主动发起的攻城战将进入回合制战术指挥（可随时自动委任或撤退）；防御战、AI 混战与模拟器自动结算。</p>', "<p>In manual mode, attacks you launch on enemy cities enter turn-based Tactical Command (auto-resolve or retreat at any time); defense, AI battles and the simulator resolve automatically.</p>") +
+                T('<p>手动模式下，你主动发起的攻城战与敌军对你的进攻都会进入回合制战术指挥（可随时自动委任，进攻战可撤退；同时发生多场战斗时以标签页切换）；AI 混战与模拟器自动结算。</p>', "<p>In manual mode, attacks you launch and enemy attacks on your cities both enter turn-based Tactical Command (auto-resolve at any time, retreat from attacks; simultaneous battles switch via tabs); AI battles and the simulator resolve automatically.</p>") +
                 '</div></div>' +
                 T('<div class="cn-battle-choices" role="group" aria-label="战斗指挥">', "<div class=\"cn-battle-choices\" role=\"group\" aria-label=\"Battle Command\">") +
                 '<button type="button" class="cn-battle-choice" data-cn-battle-set="manual" aria-pressed="false">' +
@@ -1160,7 +1171,7 @@
                 '<button type="button" class="cn-battle-choice" data-cn-battle-set="auto" aria-pressed="false">' +
                 T('<i class="fas fa-forward" aria-hidden="true"></i><span>自动委任<small>同一战术引擎自动结算</small></span></button>', "<i class=\"fas fa-forward\" aria-hidden=\"true\"></i><span>Auto-Resolve<small>Same tactical engine, resolved automatically</small></span></button>") +
                 '</div>' +
-                T('<div class="cn-node-foot">手动模式仅拦截你主动进攻敌城的部队，不会影响防御战与 AI 之间的战斗。</div>', "<div class=\"cn-node-foot\">Manual mode only intercepts your own attacks on enemy cities; defense and AI battles are unaffected.</div>");
+                T('<div class="cn-node-foot">进攻战与守卫战均会暂停并打开战术指挥；新部队抵达、其他战斗爆发时会弹出提示并新增战斗标签页。</div>', "<div class=\"cn-node-foot\">Both attacks and defense battles pause the game and open Tactical Command; new arrivals or additional battles trigger a notice and a new battle tab.</div>");
             var nodeCard = app.querySelector(".cn-node-card:not(.cn-battle-card)");
             var themeCard = app.querySelector(".cn-theme-card");
             if (nodeCard && nodeCard.parentNode === app) app.insertBefore(card, nodeCard.nextSibling);
@@ -1246,6 +1257,215 @@
         }
     }
 
+    /* ---------- 移动端：侧栏抽屉导航 ---------- */
+    var MOBILE_NAV_BP = 820;
+
+    function isMobileViewport() {
+        return (window.innerWidth || document.documentElement.clientWidth || 0) <= MOBILE_NAV_BP;
+    }
+
+    function setMobileNavOpen(open) {
+        if (open) document.body.classList.add("cn-mobile-nav-open");
+        else document.body.classList.remove("cn-mobile-nav-open");
+        var btns = document.querySelectorAll(".cn-mobile-menu-btn");
+        for (var i = 0; i < btns.length; i++) {
+            btns[i].setAttribute("aria-expanded", open ? "true" : "false");
+            btns[i].title = open ? T("关闭菜单", "Close menu") : T("打开菜单", "Open menu");
+            btns[i].setAttribute("aria-label", btns[i].title);
+        }
+    }
+
+    function ensureMobileNav() {
+        var nav = document.querySelector("app-topbar nav");
+        var drawer = document.querySelector("app-leftmenu");
+        if (!drawer) {
+            if (document.body.classList.contains("cn-mobile-nav-open")) setMobileNavOpen(false);
+            return;
+        }
+        if (drawer.parentElement) drawer.parentElement.classList.add("cn-sidebar-slot");
+
+        if (nav && !nav.querySelector(".cn-mobile-menu-btn")) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "cn-mobile-menu-btn";
+            btn.setAttribute("data-cn-no-translate", "1");
+            btn.setAttribute("aria-expanded", document.body.classList.contains("cn-mobile-nav-open") ? "true" : "false");
+            btn.title = T("打开菜单", "Open menu");
+            btn.setAttribute("aria-label", btn.title);
+            btn.innerHTML = '<i class="fas fa-bars" aria-hidden="true"></i>';
+            btn.addEventListener("click", function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                setMobileNavOpen(!document.body.classList.contains("cn-mobile-nav-open"));
+            });
+            nav.insertBefore(btn, nav.firstChild);
+        }
+
+        if (!drawer.querySelector(".cn-mobile-drawer-head")) {
+            var head = document.createElement("header");
+            head.className = "cn-mobile-drawer-head";
+            head.setAttribute("data-cn-no-translate", "1");
+            head.innerHTML =
+                '<span class="cn-mobile-drawer-brand"><img src="' + EMBLEM_SRC + '" alt=""><b>' + T("菜单", "Menu") + '</b></span>' +
+                '<button type="button" class="cn-mobile-drawer-close" aria-label="' + T("关闭菜单", "Close menu") + '">' +
+                '<i class="fas fa-times" aria-hidden="true"></i></button>';
+            drawer.appendChild(head);
+            var closeBtn = head.querySelector(".cn-mobile-drawer-close");
+            if (closeBtn) closeBtn.addEventListener("click", function () { setMobileNavOpen(false); });
+            drawer.addEventListener("click", function (ev) {
+                var item = ev.target && ev.target.closest ? ev.target.closest("li.list-group-item") : null;
+                if (item) setMobileNavOpen(false);
+            });
+        }
+
+        if (!document.querySelector(".cn-mobile-backdrop")) {
+            var backdrop = document.createElement("div");
+            backdrop.className = "cn-mobile-backdrop";
+            backdrop.setAttribute("data-cn-no-translate", "1");
+            backdrop.addEventListener("click", function () { setMobileNavOpen(false); });
+            document.body.appendChild(backdrop);
+        }
+
+        if (!window.__cn3_mobile_nav_bound) {
+            window.__cn3_mobile_nav_bound = true;
+            document.addEventListener("keydown", function (ev) {
+                if (ev.key === "Escape" && document.body.classList.contains("cn-mobile-nav-open")) setMobileNavOpen(false);
+            });
+            window.addEventListener("hashchange", function () { setMobileNavOpen(false); });
+            window.addEventListener("resize", function () {
+                if (!isMobileViewport()) setMobileNavOpen(false);
+            });
+        }
+    }
+
+    /* ---------- 移动端：世界地图触摸平移 / 双指缩放 ---------- */
+    function enhanceWorldTouch() {
+        var container = document.querySelector("app-world > div.position-relative.h-100.bg-dark");
+        if (!container || container.dataset.cnTouchBound) return;
+        container.dataset.cnTouchBound = "1";
+
+        var pan = null;
+        var pinch = null;
+        var suppressClickUntil = 0;
+
+        function relPoint(t) {
+            var r = container.getBoundingClientRect();
+            return { x: t.clientX - r.left, y: t.clientY - r.top, cx: t.clientX, cy: t.clientY };
+        }
+
+        function fireMouse(type, target, cx, cy) {
+            var ev;
+            try {
+                ev = new MouseEvent(type, { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, button: 0 });
+            } catch (e) {
+                ev = document.createEvent("MouseEvents");
+                ev.initMouseEvent(type, true, true, window, 0, 0, 0, cx, cy, false, false, false, false, 0, null);
+            }
+            target.dispatchEvent(ev);
+        }
+
+        function fireWheel(relX, relY, cx, cy, deltaY) {
+            var ev;
+            try {
+                ev = new WheelEvent("wheel", { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, deltaY: deltaY });
+            } catch (e) {
+                ev = document.createEvent("MouseEvents");
+                ev.initMouseEvent("wheel", true, true, window, 0, 0, 0, cx, cy, false, false, false, false, 0, null);
+                ev.deltaY = deltaY;
+            }
+            try {
+                Object.defineProperty(ev, "offsetX", { get: function () { return relX; } });
+                Object.defineProperty(ev, "offsetY", { get: function () { return relY; } });
+            } catch (e) { /* ignore */ }
+            container.dispatchEvent(ev);
+        }
+
+        function endPan(cx, cy) {
+            if (!pan) return;
+            fireMouse("mouseup", container, cx, cy);
+            if (pan.moved) suppressClickUntil = Date.now() + 350;
+            pan = null;
+        }
+
+        container.addEventListener("touchstart", function (ev) {
+            var t = ev.target;
+            if (t && t.closest && t.closest("button, input, label, select, a, .position-absolute")) return;
+            if (ev.touches.length === 1) {
+                var p = relPoint(ev.touches[0]);
+                pan = { startX: p.cx, startY: p.cy, lastX: p.cx, lastY: p.cy, moved: false };
+                fireMouse("mousedown", container, p.cx, p.cy);
+                pinch = null;
+            } else if (ev.touches.length === 2) {
+                if (pan) {
+                    fireMouse("mouseup", container, pan.lastX, pan.lastY);
+                    pan = null;
+                }
+                var a = relPoint(ev.touches[0]), b = relPoint(ev.touches[1]);
+                pinch = {
+                    dist: Math.hypot(b.cx - a.cx, b.cy - a.cy) || 1,
+                    midX: (a.cx + b.cx) / 2,
+                    midY: (a.cy + b.cy) / 2
+                };
+                suppressClickUntil = Date.now() + 450;
+            }
+        }, { passive: true });
+
+        container.addEventListener("touchmove", function (ev) {
+            var t = ev.target;
+            if (t && t.closest && t.closest("button, input, label, select, a, .position-absolute")) return;
+            if (ev.touches.length === 1 && pan) {
+                var p = relPoint(ev.touches[0]);
+                if (Math.abs(p.cx - pan.startX) > 6 || Math.abs(p.cy - pan.startY) > 6) pan.moved = true;
+                pan.lastX = p.cx;
+                pan.lastY = p.cy;
+                fireMouse("mousemove", container, p.cx, p.cy);
+                ev.preventDefault();
+            } else if (ev.touches.length === 2) {
+                ev.preventDefault();
+                var a = relPoint(ev.touches[0]), b = relPoint(ev.touches[1]);
+                var dist = Math.hypot(b.cx - a.cx, b.cy - a.cy) || 1;
+                var mx = (a.cx + b.cx) / 2, my = (a.cy + b.cy) / 2;
+                if (!pinch) pinch = { dist: dist, midX: mx, midY: my };
+                var diff = dist - pinch.dist;
+                if (Math.abs(diff) > 14) {
+                    var r = container.getBoundingClientRect();
+                    fireWheel(mx - r.left, my - r.top, mx, my, diff > 0 ? -100 : 100);
+                    pinch.dist = dist;
+                    pinch.midX = mx;
+                    pinch.midY = my;
+                }
+            }
+        }, { passive: false });
+
+        function onTouchEnd(ev) {
+            if (pinch) {
+                if (ev.touches.length < 2) {
+                    pinch = null;
+                    if (ev.touches.length === 1) {
+                        /* 双指松开一指后重新开始平移 */
+                        var p = relPoint(ev.touches[0]);
+                        pan = { startX: p.cx, startY: p.cy, lastX: p.cx, lastY: p.cy, moved: true };
+                        fireMouse("mousedown", container, p.cx, p.cy);
+                    }
+                }
+                return;
+            }
+            if (ev.touches.length === 0 && pan) {
+                var p2 = pan;
+                endPan(p2.lastX, p2.lastY);
+            }
+        }
+        container.addEventListener("touchend", onTouchEnd, { passive: true });
+        container.addEventListener("touchcancel", onTouchEnd, { passive: true });
+
+        container.addEventListener("click", function (ev) {
+            if (Date.now() < suppressClickUntil) {
+                ev.preventDefault();
+                ev.stopPropagation();
+            }
+        }, true);
+    }
+
     function handleLangRedirect() {
         if (!pendingLangRedirect) return;
         var target = pendingLangRedirect;
@@ -1278,6 +1498,7 @@
     function run() {
         handleLangRedirect();
         enhanceTopbar();
+        ensureMobileNav();
         enhanceHome();
         enhanceThemeOptions();
         enhanceLangOptions();
@@ -1291,6 +1512,7 @@
         cleanupSupportPage();
         enhanceSimulator();
         enhanceReportDetail();
+        enhanceWorldTouch();
         if (window.__cn3_achievements && window.__cn3_achievements.ensureNav) {
             window.__cn3_achievements.ensureNav();
         }

@@ -16,6 +16,35 @@
     var MAX_ROUNDS = 14;
     var ROUT_RATIO = 0.22;
 
+    function escapeHtml(text) {
+        return String(text === null || text === undefined ? "" : text)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    /* 防守战从玩家视角显示战报：互换“我军/敌军、我方/敌方”称谓 */
+    function swapDefenseText(text) {
+        if (text === null || text === undefined) return "";
+        var s = String(text);
+        if (!s) return s;
+        s = s.replace(/我军/g, "\u0001").replace(/敌军/g, "我军").replace(/\u0001/g, "敌军");
+        s = s.replace(/我方/g, "\u0002").replace(/敌方/g, "我方").replace(/\u0002/g, "敌方");
+        s = s.replace(/\bOur army\b/g, "\u0003")
+            .replace(/\bOur\b/g, "\u0004")
+            .replace(/\bour\b/g, "\u0005")
+            .replace(/\bEnemy\b/g, "\u0006")
+            .replace(/\benemy\b/g, "\u0007");
+        s = s.replace(/\u0003/g, "Enemy army")
+            .replace(/\u0004/g, "Enemy")
+            .replace(/\u0005/g, "enemy")
+            .replace(/\u0006/g, "Our")
+            .replace(/\u0007/g, "our");
+        return s;
+    }
+    function displayLogText(text, defense) {
+        return defense ? swapDefenseText(text) : String(text === null || text === undefined ? "" : text);
+    }
+
     var ROLES = ["melee", "mounted", "ranged", "siege"];
     var ROLE_LABEL = { melee: T("步兵", "Infantry"), mounted: T("骑兵", "Cavalry"), ranged: T("远程", "Ranged"), siege: T("攻城", "Siege") };
     var ROLE_ICON = { melee: "fa-chess-pawn", mounted: "fa-horse", ranged: "fa-bullseye", siege: "fa-hammer" };
@@ -342,6 +371,7 @@
             forts: {},
             log: [],
             manual: !!(opts && opts.manual),
+            isDefense: !!(opts && opts.defense),
             item: null
         };
         ["walls", "castle", "fortress"].forEach(function (k) {
@@ -1064,7 +1094,9 @@
             fortress: !!battle.fortsLost.fortress,
             cn3AttackerWin: atkWin,
             cn3Meta: meta,
-            cn3Log: battle.log.slice(-18)
+            cn3Log: battle.isDefense ? battle.log.slice(-18).map(function (l) {
+                return { round: l.round, kind: l.kind, text: swapDefenseText(l.text) };
+            }) : battle.log.slice(-18)
         };
     }
 
@@ -1098,9 +1130,12 @@
     /* ============================================================
        UI 与手动指挥
        ============================================================ */
+    var sessionSeq = 0;
+    var toastTimer = null;
     var ui = {
         active: null,
-        queue: [],
+        activeSession: null,
+        sessions: [],
         mask: null,
         savedPause: false,
         stage: "deploy",
@@ -1109,6 +1144,185 @@
         focus: "balanced",
         mode: getMode()
     };
+
+    function playerSide(battle) {
+        return battle && battle.isDefense ? battle.def : battle.atk;
+    }
+    function enemySide(battle) {
+        return battle && battle.isDefense ? battle.atk : battle.def;
+    }
+    function isPlayerSide(battle, side) {
+        return battle && side === playerSide(battle);
+    }
+    function sideTitle(battle, side) {
+        return isPlayerSide(battle, side) ? T("我军", "Our army") : T("敌军", "Enemy");
+    }
+
+    function storeActiveSession() {
+        var s = ui.activeSession;
+        if (!s) return;
+        s.stage = ui.stage;
+        s.formation = ui.formation;
+        s.tactic = ui.tactic;
+        s.focus = ui.focus;
+        if (ui.active) {
+            ui.active.uiFormation = ui.formation;
+            ui.active.uiTactic = ui.tactic;
+            ui.active.uiFocus = ui.focus;
+        }
+    }
+
+    function sessionCityName(session) {
+        var city = session && session.item && session.item.city;
+        return tr((city && city.name) || T("未知城市", "Unknown city"));
+    }
+
+    function sessionLabel(session) {
+        return (session.isDefense ? T("守卫 ", "Defend ") : T("进攻 ", "Attack ")) + escapeHtml(sessionCityName(session));
+    }
+
+    function sessionStatus(session) {
+        if (session.stage === "result") return T("结算", "Result");
+        if (session === ui.activeSession && session.battle) {
+            if (session.stage === "deploy") return T("部署", "Deploy");
+            if (session.battle.finished) return T("结算", "Result");
+            return T("回合 ", "Round ") + Math.min(session.battle.maxRounds, session.battle.round + 1);
+        }
+        if (session.battle && session.battle.finished) return T("结算", "Result");
+        return T("待命", "Standby");
+    }
+
+    function tabsHtml() {
+        if (ui.sessions.length <= 1) return "";
+        var html = '<div class="cn-tac-tabs" role="tablist">';
+        ui.sessions.forEach(function (s) {
+            var active = s === ui.activeSession;
+            html += '<button type="button" class="cn-tac-tab' + (active ? " is-active" : "") + (s.fresh ? " is-fresh" : "") +
+                '" data-tac-tab="' + s.id + '" role="tab" aria-selected="' + (active ? "true" : "false") + '">' +
+                '<i class="fas ' + (s.isDefense ? "fa-shield-alt" : "fa-crosshairs") + '" aria-hidden="true"></i>' +
+                '<span class="cn-tac-tab-body"><b>' + sessionLabel(s) + '</b><small>' + sessionStatus(s) + '</small></span>' +
+                (s.fresh && !active ? '<em class="cn-tac-tab-new">' + T("新", "NEW") + '</em>' : '') +
+                '</button>';
+        });
+        html += '</div>';
+        return html;
+    }
+
+    function showTacToast(msg) {
+        if (!document.body || !msg) return;
+        var el = document.querySelector(".cn-tac-toast");
+        if (!el) {
+            el = document.createElement("div");
+            el.className = "cn-tac-toast";
+            el.setAttribute("data-cn-no-translate", "1");
+            document.body.appendChild(el);
+        }
+        el.innerHTML = '<i class="fas fa-bell" aria-hidden="true"></i><span>' + escapeHtml(msg) + '</span>';
+        el.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            el.classList.remove("show");
+            setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 320);
+        }, 4200);
+    }
+
+    function notifyNewBattle(ds, msg, link) {
+        try {
+            if (ds && ds.toastService && ds.toastService.info) {
+                ds.toastService.info(msg, "", link || "/game/notifications");
+            }
+        } catch (e) { /* ignore */ }
+        showTacToast(msg);
+    }
+
+    function activateSession(session) {
+        if (!session) return;
+        ui.activeSession = session;
+        session.fresh = false;
+        ui.active = session.battle;
+        ui.stage = session.stage || "deploy";
+        ui.formation = session.formation || "line";
+        ui.tactic = session.tactic || "assault";
+        ui.focus = session.focus || "balanced";
+        if (ui.active) {
+            ui.active.uiFormation = ui.formation;
+            ui.active.uiTactic = ui.tactic;
+            ui.active.uiFocus = ui.focus;
+        }
+    }
+
+    function buildSessionBattle(session) {
+        var item = session.item;
+        var e = item.e;
+        var b = createBattle(item.ds, e.troops, item.city.troops || {}, item.city, e.ownerid, { manual: true, defense: !!session.isDefense });
+        b.item = item;
+        var mine = playerSide(b), foe = enemySide(b);
+        setFormation(b, foe, formationFor(b, foe));
+        setFormation(b, mine, session.formation || "line");
+        b.uiFormation = session.formation || "line";
+        b.uiTactic = session.tactic || "assault";
+        b.uiFocus = session.focus || "balanced";
+        session.battle = b;
+        return b;
+    }
+
+    function finishAllClosed() {
+        closeMask();
+        ui.active = null;
+        ui.activeSession = null;
+        ui.stage = "deploy";
+        ui.formation = "line";
+        ui.tactic = "assault";
+        ui.focus = "balanced";
+        var g = window.__cv3;
+        if (g && g.data) g.data.pause = ui.savedPause;
+    }
+
+    function openSessionOrNext(session) {
+        if (!session) { finishAllClosed(); return; }
+        try {
+            if (!session.battle) buildSessionBattle(session);
+            activateSession(session);
+            var g = window.__cv3;
+            if (g && g.data) g.data.pause = true;
+            renderModal();
+        } catch (err) {
+            if (window.console && console.warn) console.warn("[cn3] open tactical battle failed", err);
+            if (session.item && session.item.e) {
+                session.item.e.cn3Held = false;
+                session.item.e.progress = session.item.e.dist;
+            }
+            var idx = ui.sessions.indexOf(session);
+            if (idx !== -1) ui.sessions.splice(idx, 1);
+            openSessionOrNext(ui.sessions[0]);
+        }
+    }
+
+    function switchSession(id) {
+        var target = null;
+        for (var i = 0; i < ui.sessions.length; i++) {
+            if (ui.sessions[i].id === id) { target = ui.sessions[i]; break; }
+        }
+        if (!target || target === ui.activeSession) return;
+        storeActiveSession();
+        if (!target.battle) {
+            try {
+                buildSessionBattle(target);
+            } catch (err) {
+                if (window.console && console.warn) console.warn("[cn3] open tactical battle failed", err);
+                if (target.item && target.item.e) {
+                    target.item.e.cn3Held = false;
+                    target.item.e.progress = target.item.e.dist;
+                }
+                var idx = ui.sessions.indexOf(target);
+                if (idx !== -1) ui.sessions.splice(idx, 1);
+                renderModal();
+                return;
+            }
+        }
+        activateSession(target);
+        renderModal();
+    }
 
     function unitName(id, side) {
         var st = side.stats[id];
@@ -1170,7 +1384,35 @@
         return parts.join("");
     }
 
+    function advisorTextDefense(battle) {
+        var mine = battle.def, enemy = battle.atk;
+        var eTot = Math.max(1, totalCombat(enemy));
+        var eBack = (roleCount(enemy, "ranged") + roleCount(enemy, "siege")) / eTot;
+        var eM = roleCount(enemy, "mounted") / eTot;
+        var forts = countForts(battle);
+        var enemyNeed = commandNeed(mine);
+        var ownNeed = commandNeed(enemy);
+        var tips = [];
+        if ((enemy.commandProgress || 0) > 0 && mine.governor) {
+            tips.push(T("敌军斩首进度 ", "Enemy decapitation progress ") + Math.min(enemyNeed, enemy.commandProgress) + "/" + enemyNeed + T("：使用【固守】可阻挠并击退进度！", ": use Hold to hinder and push back progress!"));
+        }
+        if (enemy.governor) tips.push(T("敌军总督在阵：连续 ", "Enemy governor present: ") + ownNeed + T(" 回合【斩首指挥】可击杀敌军总督，使其无法占领城市。", " consecutive Decapitation Strike rounds can kill the enemy governor, preventing city capture."));
+        if (forts > 0) tips.push(T("我军城防工事尚在：可依托工事防守；敌军攻城器械会逐层破坏工事。", "Our fortifications still stand: use them to defend; enemy siege engines destroy them layer by layer."));
+        else tips.push(T("我军已无工事：城市减伤降低，注意守军损耗。", "No fortifications remain: city damage reduction is lower; watch your losses."));
+        if (eM > 0.22 && (mine.counts.pikeman || 0) > 0.2) tips.push(T("敌军骑兵较多：长矛兵可结阵反制，建议【反制骑兵】。", "Enemy has many cavalry: pikemen can counter them; consider Counter Cavalry."));
+        if (eBack > 0.28) tips.push(T("敌军远程/攻城较多：【固守】可减少伤亡并保护总督。", "Enemy has many ranged/siege units: Hold reduces losses and protects the governor."));
+        if (!mine.reserveUsed && mine.morale <= 45) tips.push(T("我军士气低迷：可投入【预备队】扭转局势。", "Our morale is low: use Reserves to turn the tide."));
+        var rec = chooseAutoOrders(battle, mine);
+        if (!tips.length) {
+            tips.push(T("当前建议使用【", "Current advice: use [") + TACTICS[rec.tactic].name + T("】配合【", "] with [") + FOCUS[rec.focus].name + T("】。", "]."));
+        } else {
+            tips.push(T("军师推荐：【", "Advisor recommends: [") + TACTICS[rec.tactic].name + T("】+【", "] + [") + FOCUS[rec.focus].name + T("】。", "]."));
+        }
+        return tips.slice(0, 3).join(" ");
+    }
+
     function advisorText(battle) {
+        if (battle.isDefense) return advisorTextDefense(battle);
         var a = battle.atk, d = battle.def;
         var enemy = d;
         var eTot = Math.max(1, totalCombat(enemy));
@@ -1216,6 +1458,8 @@
 
     function renderDeploy(battle) {
         var a = battle.atk, d = battle.def;
+        var def = !!battle.isDefense;
+        var foe = enemySide(battle);
         var formHtml = "";
         ["line", "wedge", "echelon"].forEach(function (id) {
             var f = FORMATIONS[id];
@@ -1223,47 +1467,67 @@
             formHtml += '<button type="button" class="cn-tac-form' + (active ? " is-active" : "") + '" data-tac-form="' + id + '">' +
                 '<i class="fas ' + f.icon + '"></i><b>' + f.name + '</b><span>' + f.desc + '</span></button>';
         });
+        var atkFoot = a.governor
+            ? (def
+                ? T('<span class="cn-tac-warn"><i class="fas fa-chess-king"></i>敌军总督随军：城破可占领城市</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-chess-king\"></i>Enemy governor present: can capture the city if defenses fall</span>")
+                : T('<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>总督随军：可占领城市</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-chess-king\"></i>Governor present: can capture the city</span>"))
+            : (def
+                ? T('<span class="cn-tac-ok"><i class="fas fa-exclamation-triangle"></i>敌军未携带总督：无法占领城市</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-exclamation-triangle\"></i>No enemy governor: cannot capture the city</span>")
+                : T('<span class="cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>未携带总督：无法占领城市</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-exclamation-triangle\"></i>No governor: cannot capture city</span>"));
+        var defFoot = d.governor
+            ? (def
+                ? T('<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>总督在阵：可组织防守</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-chess-king\"></i>Governor present: organizes the defense</span>")
+                : T('<span class="cn-tac-warn"><i class="fas fa-skull"></i>敌方总督在阵</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-skull\"></i>Enemy governor present</span>"))
+            : (def
+                ? T('<span class="cn-tac-warn"><i class="fas fa-skull"></i>我方无总督：失去指挥加成</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-skull\"></i>No governor: loses command bonus</span>")
+                : T('<span class="cn-tac-muted">敌方无总督</span>', "<span class=\"cn-tac-muted\">Enemy has no governor</span>"));
         return '' +
             '<div class="cn-tac-intel-grid">' +
             '<section class="cn-tac-side-panel cn-tac-atk-panel">' +
-            T('<div class="cn-tac-panel-title"><i class="fas fa-flag"></i><span>进攻方 · ', "<div class=\"cn-tac-panel-title\"><i class=\"fas fa-flag\"></i><span>Attacker · ") + battle.attackerName + T('</span><small>我军</small></div>', "</span><small>Our army</small></div>") +
+            '<div class="cn-tac-panel-title"><i class="fas fa-flag"></i><span>' + T("进攻方 · ", "Attacker · ") + battle.attackerName + '</span><small>' + sideTitle(battle, a) + '</small></div>' +
             '<div class="cn-tac-role-summary">' + roleSummary(a) + '</div>' +
             '<div class="cn-tac-units">' + listUnits(a) + '</div>' +
-            '<div class="cn-tac-side-foot">' + (a.governor ? T('<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>总督随军：可占领城市</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-chess-king\"></i>Governor present: can capture the city</span>") : T('<span class="cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>未携带总督：无法占领城市</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-exclamation-triangle\"></i>No governor: cannot capture city</span>")) +
+            '<div class="cn-tac-side-foot">' + atkFoot +
             (a.officerAcademy ? T('<span class="cn-tac-ok"><i class="fas fa-graduation-cap"></i>军校：初始士气 +8 · 抗斩首 +1 回合</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-graduation-cap\"></i>Officer Academy: +8 starting morale · +1 turn vs decapitation</span>") : '') + '</div>' +
             '</section>' +
             '<section class="cn-tac-side-panel cn-tac-def-panel">' +
-            T('<div class="cn-tac-panel-title"><i class="fas fa-chess-rook"></i><span>防守方 · ', "<div class=\"cn-tac-panel-title\"><i class=\"fas fa-chess-rook\"></i><span>Defender · ") + battle.defenderName + ' · ' + battle.cityName + T('</span><small>敌军</small></div>', "</span><small>Enemy</small></div>") +
+            '<div class="cn-tac-panel-title"><i class="fas fa-chess-rook"></i><span>' + T("防守方 · ", "Defender · ") + battle.defenderName + ' · ' + battle.cityName + '</span><small>' + sideTitle(battle, d) + '</small></div>' +
             '<div class="cn-tac-role-summary">' + roleSummary(d) + '</div>' +
             '<div class="cn-tac-units">' + listUnits(d) + '</div>' +
             '<div class="cn-tac-side-foot"><div class="cn-tac-forts">' + fortHtml(battle) + '</div>' +
-            (d.governor ? T('<span class="cn-tac-warn"><i class="fas fa-skull"></i>敌方总督在阵</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-skull\"></i>Enemy governor present</span>") : T('<span class="cn-tac-muted">敌方无总督</span>', "<span class=\"cn-tac-muted\">Enemy has no governor</span>")) +
-            (d.officerAcademy ? T('<span class="cn-tac-warn"><i class="fas fa-graduation-cap"></i>敌军军校：士气 +8 · 斩首需 +1 回合</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-graduation-cap\"></i>Enemy Officer Academy: +8 morale · decapitation needs +1 turn</span>") : '') +
-            T('<span class="cn-tac-muted"><i class="fas fa-chess-board"></i>敌军阵型：', "<span class=\"cn-tac-muted\"><i class=\"fas fa-chess-board\"></i>Enemy formation: ") + (FORMATIONS[battle.def.formation] || FORMATIONS.line).name + '</span>' +
+            defFoot +
+            (d.officerAcademy ? (def
+                ? T('<span class="cn-tac-ok"><i class="fas fa-graduation-cap"></i>我军军校：士气 +8 · 抗斩首 +1 回合</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-graduation-cap\"></i>Our Officer Academy: +8 morale · +1 turn vs decapitation</span>")
+                : T('<span class="cn-tac-warn"><i class="fas fa-graduation-cap"></i>敌军军校：士气 +8 · 斩首需 +1 回合</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-graduation-cap\"></i>Enemy Officer Academy: +8 morale · decapitation needs +1 turn</span>")) : '') +
+            '<span class="cn-tac-muted"><i class="fas fa-chess-board"></i>' + T("敌军阵型：", "Enemy formation: ") + (FORMATIONS[foe.formation] || FORMATIONS.line).name + '</span>' +
             '<span class="cn-tac-muted"><i class="fas fa-chess-rook"></i>' + cityDefInfo(battle) + '</span>' +
             '</div></section></div>' +
             '<div class="cn-tac-advice"><i class="fas fa-lightbulb"></i><span>' + advisorText(battle) + '</span></div>' +
             T('<div class="cn-tac-section-label">选择阵型 <small>FORMATION</small></div>', "<div class=\"cn-tac-section-label\">Choose Formation <small>FORMATION</small></div>") +
             '<div class="cn-tac-forms">' + formHtml + '</div>' +
             '<div class="cn-tac-actions">' +
-            T('<button type="button" class="btn btn-sm btn-outline-dark cn-tac-btn-retreat" data-tac-act="retreat"><i class="fas fa-undo-alt"></i> 撤退</button>', "<button type=\"button\" class=\"btn btn-sm btn-outline-dark cn-tac-btn-retreat\" data-tac-act=\"retreat\"><i class=\"fas fa-undo-alt\"></i> Retreat</button>") +
+            (def ? '' : T('<button type="button" class="btn btn-sm btn-outline-dark cn-tac-btn-retreat" data-tac-act="retreat"><i class="fas fa-undo-alt"></i> 撤退</button>', "<button type=\"button\" class=\"btn btn-sm btn-outline-dark cn-tac-btn-retreat\" data-tac-act=\"retreat\"><i class=\"fas fa-undo-alt\"></i> Retreat</button>")) +
             '<span class="cn-tac-spacer"></span>' +
             T('<button type="button" class="btn btn-sm btn-secondary cn-tac-btn-auto" data-tac-act="auto"><i class="fas fa-forward"></i> 自动委任</button>', "<button type=\"button\" class=\"btn btn-sm btn-secondary cn-tac-btn-auto\" data-tac-act=\"auto\"><i class=\"fas fa-forward\"></i> Auto-Resolve</button>") +
-            T('<button type="button" class="btn btn-sm btn-primary cn-tac-btn-start" data-tac-act="start"><i class="fas fa-play"></i> 开始交战</button>', "<button type=\"button\" class=\"btn btn-sm btn-primary cn-tac-btn-start\" data-tac-act=\"start\"><i class=\"fas fa-play\"></i> Begin Battle</button>") +
+            (def
+                ? T('<button type="button" class="btn btn-sm btn-primary cn-tac-btn-start" data-tac-act="start"><i class="fas fa-shield-alt"></i> 开始守卫</button>', "<button type=\"button\" class=\"btn btn-sm btn-primary cn-tac-btn-start\" data-tac-act=\"start\"><i class=\"fas fa-shield-alt\"></i> Begin Defense</button>")
+                : T('<button type="button" class="btn btn-sm btn-primary cn-tac-btn-start" data-tac-act="start"><i class="fas fa-play"></i> 开始交战</button>', "<button type=\"button\" class=\"btn btn-sm btn-primary cn-tac-btn-start\" data-tac-act=\"start\"><i class=\"fas fa-play\"></i> Begin Battle</button>")) +
             '</div>';
     }
 
     function renderBattle(battle) {
         var a = battle.atk, d = battle.def;
-        var rec = chooseAutoOrders(battle, a);
-        var enemyOrd = chooseAutoOrders(battle, d);
+        var def = !!battle.isDefense;
+        var mine = playerSide(battle), enemy = enemySide(battle);
+        var rec = chooseAutoOrders(battle, mine);
+        var enemyOrd = chooseAutoOrders(battle, enemy);
         var selT = battle.uiTactic || rec.tactic;
         var selF = battle.uiFocus || rec.focus;
         var nextRound = Math.min(battle.maxRounds, battle.round + 1);
         var tacticHtml = "";
         ["assault", "hold", "volley", "flank", "siege", "reserve"].forEach(function (id) {
             var t = TACTICS[id];
-            var avail = tacticAvailable(id, a, battle);
+            var avail = tacticAvailable(id, mine, battle);
             var active = selT === id;
             var suggested = rec.tactic === id;
             tacticHtml += '<button type="button" class="cn-tac-tactic' + (active ? " is-active" : "") + (suggested ? " is-suggested" : "") + (avail ? "" : " is-disabled") + '" data-tac-tactic="' + id + '"' + (avail ? "" : ' disabled') + ' title="' + t.desc + '">' +
@@ -1274,9 +1538,9 @@
             var f = FOCUS[id];
             var active = selF === id;
             var extra = "";
-            if (id === "command" && d.governor) {
-                var need = commandNeed(d);
-                var prog = Math.min(need, (a.commandProgress || 0) + (selF === "command" ? 1 : 0));
+            if (id === "command" && enemy.governor) {
+                var need = commandNeed(enemy);
+                var prog = Math.min(need, (mine.commandProgress || 0) + (selF === "command" ? 1 : 0));
                 extra = T('<em class="cn-tac-prog">斩首 ', "<em class=\"cn-tac-prog\">Decapitation ") + prog + '/' + need + '</em>';
             }
             focusHtml += '<button type="button" class="cn-tac-focus' + (active ? " is-active" : "") + (rec.focus === id ? " is-suggested" : "") + '" data-tac-focus="' + id + '" title="' + f.desc + '">' +
@@ -1284,20 +1548,44 @@
         });
         var logHtml = "";
         battle.log.slice(-24).forEach(function (l) {
-            logHtml += '<div class="cn-tac-log-line cn-tac-log-' + l.kind + '">' + l.text + '</div>';
+            logHtml += '<div class="cn-tac-log-line cn-tac-log-' + l.kind + '">' + displayLogText(l.text, def) + '</div>';
         });
+        var aFoot = a.governor
+            ? (def
+                ? T('<span class="cn-tac-warn"><i class="fas fa-chess-king"></i>敌军总督在阵 · 可被斩首</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-chess-king\"></i>Enemy governor present · can be decapitated</span>")
+                : T('<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>可占领城市</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-chess-king\"></i>Can capture the city</span>"))
+            : (a.killedGovernor
+                ? (def
+                    ? T('<span class="cn-tac-ok"><i class="fas fa-skull"></i>敌军总督已阵亡 · 无法占领城市</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-skull\"></i>Enemy governor killed · cannot capture the city</span>")
+                    : T('<span class="cn-tac-warn"><i class="fas fa-skull"></i>总督已阵亡：无法占领</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-skull\"></i>Governor killed: cannot capture</span>"))
+                : (def
+                    ? T('<span class="cn-tac-muted">敌军无总督</span>', "<span class=\"cn-tac-muted\">Enemy has no governor</span>")
+                    : T('<span class="cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>无总督：无法占领</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-exclamation-triangle\"></i>No governor: cannot capture</span>")));
+        var dFoot = d.governor
+            ? (def
+                ? T('<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>总督在阵 · 可组织防守</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-chess-king\"></i>Governor present · organizes the defense</span>")
+                : T('<span class="cn-tac-warn"><i class="fas fa-skull"></i>总督在阵 · 可被斩首</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-skull\"></i>Governor present · can be decapitated</span>"))
+            : (d.killedGovernor
+                ? (def
+                    ? T('<span class="cn-tac-warn"><i class="fas fa-skull"></i>总督已阵亡 · 失去指挥加成</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-skull\"></i>Governor killed · loses command bonus</span>")
+                    : T('<span class="cn-tac-muted">无总督</span>', "<span class=\"cn-tac-muted\">No governor</span>"))
+                : (def
+                    ? T('<span class="cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>我方无总督 · 失去指挥加成</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-exclamation-triangle\"></i>No governor · loses command bonus</span>")
+                    : T('<span class="cn-tac-muted">无总督</span>', "<span class=\"cn-tac-muted\">No governor</span>")));
         return '' +
             '<div class="cn-tac-status">' +
             T('<div class="cn-tac-round">第 <b>', "<div class=\"cn-tac-round\">Turn <b>") + nextRound + T('</b> 回合 <small>/ ', "</b> / <small>") + battle.maxRounds + '</small></div>' +
             '<div class="cn-tac-forts">' + fortHtml(battle) + '</div>' +
-            '<div class="cn-tac-morale-wrap">' + moraleHtml(a, T("我军士气", "Our morale"), "cn-tac-morale-atk") + moraleHtml(d, T("敌军士气", "Enemy morale"), "cn-tac-morale-def") + '</div>' +
+            '<div class="cn-tac-morale-wrap">' + moraleHtml(a, def ? T("敌军士气", "Enemy morale") : T("我军士气", "Our morale"), "cn-tac-morale-atk") + moraleHtml(d, def ? T("我军士气", "Our morale") : T("敌军士气", "Enemy morale"), "cn-tac-morale-def") + '</div>' +
             '</div>' +
             '<div class="cn-tac-battle-grid">' +
             '<div class="cn-tac-armies">' +
-            T('<div class="cn-tac-army cn-tac-army-atk"><div class="cn-tac-panel-title"><span>我军</span><small>进攻方 · ', "<div class=\"cn-tac-army cn-tac-army-atk\"><div class=\"cn-tac-panel-title\"><span>Our army</span><small>Attacker · ") + fmtCount(totalCombat(a)) + '</small></div><div class="cn-tac-role-summary">' + roleSummary(a) + '</div><div class="cn-tac-units">' + listUnits(a) + '</div>' +
-            '<div class="cn-tac-side-foot">' + (a.governor ? T('<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>可占领城市</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-chess-king\"></i>Can capture the city</span>") : (a.killedGovernor ? T('<span class="cn-tac-warn"><i class="fas fa-skull"></i>总督已阵亡：无法占领</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-skull\"></i>Governor killed: cannot capture</span>") : T('<span class="cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>无总督：无法占领</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-exclamation-triangle\"></i>No governor: cannot capture</span>"))) + (a.officerAcademy ? T('<span class="cn-tac-ok"><i class="fas fa-graduation-cap"></i>军校加持 · 士气 +8</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-graduation-cap\"></i>Academy bonus · +8 morale</span>") : '') + '</div></div>' +
-            T('<div class="cn-tac-army cn-tac-army-def"><div class="cn-tac-panel-title"><span>敌军 · ', "<div class=\"cn-tac-army cn-tac-army-def\"><div class=\"cn-tac-panel-title\"><span>Enemy · ") + battle.cityName + T('</span><small>防守方 · ', "</span><small>Defender · ") + fmtCount(totalCombat(d)) + '</small></div><div class="cn-tac-role-summary">' + roleSummary(d) + '</div><div class="cn-tac-units">' + listUnits(d) + '</div>' +
-            '<div class="cn-tac-side-foot">' + (d.governor ? T('<span class="cn-tac-warn"><i class="fas fa-skull"></i>总督在阵 · 可被斩首</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-skull\"></i>Governor present · can be decapitated</span>") : T('<span class="cn-tac-muted">无总督</span>', "<span class=\"cn-tac-muted\">No governor</span>")) + (d.officerAcademy ? T('<span class="cn-tac-warn"><i class="fas fa-graduation-cap"></i>军校 · 斩首需 +1 回合</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-graduation-cap\"></i>Academy · decapitation needs +1 turn</span>") : '') + '</div></div>' +
+            '<div class="cn-tac-army cn-tac-army-atk"><div class="cn-tac-panel-title"><span>' + sideTitle(battle, a) + '</span><small>' + T("进攻方 · ", "Attacker · ") + fmtCount(totalCombat(a)) + '</small></div><div class="cn-tac-role-summary">' + roleSummary(a) + '</div><div class="cn-tac-units">' + listUnits(a) + '</div>' +
+            '<div class="cn-tac-side-foot">' + aFoot + (a.officerAcademy ? T('<span class="cn-tac-ok"><i class="fas fa-graduation-cap"></i>军校加持 · 士气 +8</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-graduation-cap\"></i>Academy bonus · +8 morale</span>") : '') + '</div></div>' +
+            '<div class="cn-tac-army cn-tac-army-def"><div class="cn-tac-panel-title"><span>' + sideTitle(battle, d) + ' · ' + battle.cityName + '</span><small>' + T("防守方 · ", "Defender · ") + fmtCount(totalCombat(d)) + '</small></div><div class="cn-tac-role-summary">' + roleSummary(d) + '</div><div class="cn-tac-units">' + listUnits(d) + '</div>' +
+            '<div class="cn-tac-side-foot">' + dFoot + (d.officerAcademy ? (def
+                ? T('<span class="cn-tac-ok"><i class="fas fa-graduation-cap"></i>我军军校 · 士气 +8</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-graduation-cap\"></i>Our Officer Academy · +8 morale</span>")
+                : T('<span class="cn-tac-warn"><i class="fas fa-graduation-cap"></i>军校 · 斩首需 +1 回合</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-graduation-cap\"></i>Academy · decapitation needs +1 turn</span>")) : '') + '</div></div>' +
             '</div>' +
             '<div class="cn-tac-orders">' +
             T('<div class="cn-tac-section-label">战术指令 <small>TACTICS</small></div>', "<div class=\"cn-tac-section-label\">Tactics <small>TACTICS</small></div>") +
@@ -1307,7 +1595,7 @@
             T('<div class="cn-tac-intent"><i class="fas fa-binoculars"></i><span>敌军动向（推测）：<b>【', "<div class=\"cn-tac-intent\"><i class=\"fas fa-binoculars\"></i><span>Enemy intent (estimated): <b>[") + TACTICS[enemyOrd.tactic].name + T('】</b>优先<b>', "]</b> focuses <b>") + FOCUS[enemyOrd.focus].name + T('</b></span><small>敌军将根据战况调整</small></div>', "</b></span><small>Enemy adapts to the battle</small></div>") +
             '<div class="cn-tac-advice cn-tac-advice-compact"><i class="fas fa-lightbulb"></i><span>' + advisorText(battle) + '</span></div>' +
             '<div class="cn-tac-actions">' +
-            T('<button type="button" class="btn btn-sm btn-outline-dark cn-tac-btn-retreat" data-tac-act="retreat"><i class="fas fa-undo-alt"></i> 撤退</button>', "<button type=\"button\" class=\"btn btn-sm btn-outline-dark cn-tac-btn-retreat\" data-tac-act=\"retreat\"><i class=\"fas fa-undo-alt\"></i> Retreat</button>") +
+            (def ? '' : T('<button type="button" class="btn btn-sm btn-outline-dark cn-tac-btn-retreat" data-tac-act="retreat"><i class="fas fa-undo-alt"></i> 撤退</button>', "<button type=\"button\" class=\"btn btn-sm btn-outline-dark cn-tac-btn-retreat\" data-tac-act=\"retreat\"><i class=\"fas fa-undo-alt\"></i> Retreat</button>")) +
             '<span class="cn-tac-spacer"></span>' +
             T('<button type="button" class="btn btn-sm btn-secondary cn-tac-btn-auto" data-tac-act="auto"><i class="fas fa-forward"></i> 自动委任</button>', "<button type=\"button\" class=\"btn btn-sm btn-secondary cn-tac-btn-auto\" data-tac-act=\"auto\"><i class=\"fas fa-forward\"></i> Auto-Resolve</button>") +
             T('<button type="button" class="btn btn-sm btn-primary cn-tac-btn-go" data-tac-act="execute"><i class="fas fa-chevron-right"></i> 执行指令</button>', "<button type=\"button\" class=\"btn btn-sm btn-primary cn-tac-btn-go\" data-tac-act=\"execute\"><i class=\"fas fa-chevron-right\"></i> Execute Orders</button>") +
@@ -1319,11 +1607,25 @@
     function resultSummary(battle) {
         var res = finalizeBattle(battle);
         var a = battle.atk, d = battle.def;
+        var def = !!battle.isDefense;
         var lostA = Math.max(0, Math.round(a.startTotal) - res.cn3Meta.atkEnd);
         var lostD = Math.max(0, Math.round(d.startTotal) - res.cn3Meta.defEnd);
-        var win = !!battle.attackerWin;
+        var win = def ? !battle.attackerWin : !!battle.attackerWin;
         var title, sub;
-        if (win) {
+        if (def) {
+            if (win) {
+                title = T("守卫成功", "Defense Successful");
+                if (battle.timeout) sub = T("敌军久攻不下，粮尽退兵，城市守住了。", "The enemy siege drags on until supplies run out; the city holds.");
+                else if (battle.endReason === "attacker_rout") sub = T("敌军士气崩溃溃退，城市守住了。", "The enemy's morale collapses and they rout; the city holds.");
+                else if (battle.endReason === "attacker_eliminated") sub = T("敌军全军覆没，城市守住了。", "The enemy army is annihilated; the city holds.");
+                else sub = T("敌军攻势被击退，城市守住了。", "The enemy assault is repelled; the city holds.");
+            } else {
+                title = T("城市失守", "City Lost");
+                if (battle.endReason === "defender_eliminated") sub = T("守军全军覆没，敌军攻入城市。", "The garrison is wiped out; the enemy storms the city.");
+                else if (battle.endReason === "defender_rout") sub = T("守军士气崩溃溃退，敌军攻入城市。", "The garrison's morale collapses and they rout; the enemy storms the city.");
+                else sub = T("敌军击溃守军，城市陷落。", "The enemy overwhelms the defenders; the city falls.");
+            }
+        } else if (win) {
             title = T("战斗胜利", "Victory");
             if (res.cn3Meta.defEnd <= 0 && a.governor) sub = T("守军全线溃败，城市 ", "The defenders rout; the city of ") + battle.cityName + T(" 即将被我军占领。", " is about to be captured.");
             else if (a.killedGovernor) sub = T("守军已被击溃，但我军总督阵亡，无人主持受降，无法占领城市。", "Defenders crushed, but our governor is dead; no one can accept the surrender, so the city cannot be captured.");
@@ -1346,9 +1648,13 @@
         var defGov = battle.defArmy.governor
             ? ((battle.def.killedGovernor || !res.cn3Meta.defGovAlive) ? T("阵亡", "Killed") : T("幸存", "Survived"))
             : T("无", "None");
+        var myLost = def ? lostD : lostA;
+        var enemyLost = def ? lostA : lostD;
+        var myGov = def ? defGov : atkGov;
+        var enemyGov = def ? atkGov : defGov;
         var logHtml = "";
         battle.log.slice(-16).forEach(function (l) {
-            logHtml += '<div class="cn-tac-log-line cn-tac-log-' + l.kind + '">' + l.text + '</div>';
+            logHtml += '<div class="cn-tac-log-line cn-tac-log-' + l.kind + '">' + displayLogText(l.text, def) + '</div>';
         });
         return { res: res, html: '' +
             '<div class="cn-tac-result ' + (win ? "is-win" : "is-lose") + '">' +
@@ -1356,11 +1662,11 @@
             '<h3>' + title + '</h3><p>' + sub + '</p>' +
             '<div class="cn-tac-result-grid">' +
             T('<div><small>回合数</small><b>', "<div><small>Rounds</small><b>") + battle.round + '</b></div>' +
-            T('<div><small>我军损失</small><b>', "<div><small>Our losses</small><b>") + lostA + '</b></div>' +
-            T('<div><small>敌军损失</small><b>', "<div><small>Enemy losses</small><b>") + lostD + '</b></div>' +
+            T('<div><small>我军损失</small><b>', "<div><small>Our losses</small><b>") + myLost + '</b></div>' +
+            T('<div><small>敌军损失</small><b>', "<div><small>Enemy losses</small><b>") + enemyLost + '</b></div>' +
             T('<div><small>摧毁工事</small><b>', "<div><small>Forts destroyed</small><b>") + forts + '</b></div>' +
-            T('<div><small>我军总督</small><b>', "<div><small>Our governor</small><b>") + atkGov + '</b></div>' +
-            T('<div><small>敌军总督</small><b>', "<div><small>Enemy governor</small><b>") + defGov + '</b></div>' +
+            T('<div><small>我军总督</small><b>', "<div><small>Our governor</small><b>") + myGov + '</b></div>' +
+            T('<div><small>敌军总督</small><b>', "<div><small>Enemy governor</small><b>") + enemyGov + '</b></div>' +
             '</div>' +
             '<div class="cn-tac-log cn-tac-result-log"><div class="cn-tac-log-body">' + logHtml + '</div></div>' +
             '<div class="cn-tac-actions cn-tac-result-actions">' +
@@ -1369,11 +1675,17 @@
     }
 
     function modalShell(battle, bodyHtml) {
-        return T('<div class="cn-tac-modal" role="dialog" aria-modal="true" aria-label="战术指挥">', "<div class=\"cn-tac-modal\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tactical Command\">") +
+        var def = !!battle.isDefense;
+        var titleZh = def ? '<div class="cn-tac-title"><i class="fas fa-shield-alt"></i><div><h3>守卫战 <span>DEFENSE COMMAND</span></h3>' : '<div class="cn-tac-title"><i class="fas fa-chess-knight"></i><div><h3>战术指挥 <span>TACTICAL COMMAND</span></h3>';
+        var titleEn = def ? '<div class="cn-tac-title"><i class="fas fa-shield-alt"></i><div><h3>Defense Battle <span>DEFENSE COMMAND</span></h3>' : '<div class="cn-tac-title"><i class="fas fa-chess-knight"></i><div><h3>Tactical Command <span>TURN-BASED COMBAT</span></h3>';
+        return T('<div class="cn-tac-modal" role="dialog" aria-modal="true" aria-label="' + (def ? "守卫战" : "战术指挥") + '">', "<div class=\"cn-tac-modal\" role=\"dialog\" aria-modal=\"true\" aria-label=\"" + (def ? "Defense Battle" : "Tactical Command") + "\">") +
+            tabsHtml() +
             '<div class="cn-tac-head">' +
-            T('<div class="cn-tac-title"><i class="fas fa-chess-knight"></i><div><h3>战术指挥 <span>TACTICAL COMMAND</span></h3>', "<div class=\"cn-tac-title\"><i class=\"fas fa-chess-knight\"></i><div><h3>Tactical Command <span>TURN-BASED COMBAT</span></h3>") +
-            T('<p>进攻「', "<p>Attacking \"") + battle.cityName + T('」 · ', "\" · ") + battle.attackerName + ' vs ' + battle.defenderName + '</p></div></div>' +
-            '<div class="cn-tac-head-tag">' + (battle.stage === "result" ? T("战斗结算", "Battle Result") : battle.stage === "deploy" ? T("战前部署", "Deployment") : T("回合 ", "Round ") + Math.min(battle.maxRounds, battle.round + 1) + " / " + battle.maxRounds) + '</div>' +
+            T(titleZh, titleEn) +
+            (def
+                ? T('<p>守卫「', '<p>Defending "') + battle.cityName + T('」 · ', '" · ') + battle.attackerName + ' vs ' + battle.defenderName + '</p></div></div>'
+                : T('<p>进攻「', '<p>Attacking "') + battle.cityName + T('」 · ', '" · ') + battle.attackerName + ' vs ' + battle.defenderName + '</p></div></div>') +
+            '<div class="cn-tac-head-tag">' + (battle.stage === "result" ? T("战斗结算", "Battle Result") : battle.stage === "deploy" ? T(def ? "战前部署" : "战前部署", "Deployment") : T("回合 ", "Round ") + Math.min(battle.maxRounds, battle.round + 1) + " / " + battle.maxRounds) + '</div>' +
             '</div>' +
             '<div class="cn-tac-body">' + bodyHtml + '</div></div>';
     }
@@ -1387,7 +1699,12 @@
             ui.mask.setAttribute("data-cn-no-translate", "1");
             document.body.appendChild(ui.mask);
         }
+        if (ui.activeSession) ui.activeSession.fresh = false;
+        storeActiveSession();
         battle.stage = ui.stage;
+        battle.uiFormation = ui.formation;
+        battle.uiTactic = ui.tactic;
+        battle.uiFocus = ui.focus;
         var body = "";
         if (ui.stage === "deploy") body = renderDeploy(battle);
         else if (ui.stage === "result") body = resultSummary(battle).html;
@@ -1404,6 +1721,12 @@
 
     function bindModalEvents() {
         if (!ui.mask) return;
+        var tabBtns = ui.mask.querySelectorAll("[data-tac-tab]");
+        for (var tb = 0; tb < tabBtns.length; tb++) {
+            tabBtns[tb].addEventListener("click", function () {
+                switchSession(parseInt(this.getAttribute("data-tac-tab"), 10));
+            });
+        }
         var forms = ui.mask.querySelectorAll("[data-tac-form]");
         for (var i = 0; i < forms.length; i++) {
             forms[i].addEventListener("click", function () {
@@ -1411,7 +1734,7 @@
                 if (!b) return;
                 ui.formation = this.getAttribute("data-tac-form");
                 b.uiFormation = ui.formation;
-                setFormation(b, b.atk, ui.formation);
+                setFormation(b, playerSide(b), ui.formation);
                 renderModal();
             });
         }
@@ -1446,7 +1769,7 @@
     function startBattleClick() {
         var b = ui.active;
         if (!b) return;
-        setFormation(b, b.atk, ui.formation || "line");
+        setFormation(b, playerSide(b), ui.formation || "line");
         b.started = true;
         ui.stage = "battle";
         prepareRoundSelections(b, true);
@@ -1454,8 +1777,9 @@
     }
 
     function prepareRoundSelections(b, forceRecommend) {
-        var rec = chooseAutoOrders(b, b.atk);
-        if (forceRecommend || !ui.tactic || !tacticAvailable(ui.tactic, b.atk, b)) {
+        var mine = playerSide(b);
+        var rec = chooseAutoOrders(b, mine);
+        if (forceRecommend || !ui.tactic || !tacticAvailable(ui.tactic, mine, b)) {
             ui.tactic = rec.tactic;
         }
         if (forceRecommend || !ui.focus) {
@@ -1468,12 +1792,13 @@
     function executeRoundClick() {
         var b = ui.active;
         if (!b || b.finished) return;
-        if (!tacticAvailable(ui.tactic, b.atk, b)) ui.tactic = "assault";
-        b.atk.tactic = ui.tactic;
-        b.atk.focus = ui.focus;
-        var dOrd = chooseAutoOrders(b, b.def);
-        b.def.tactic = dOrd.tactic;
-        b.def.focus = dOrd.focus;
+        var mine = playerSide(b), enemy = enemySide(b);
+        if (!tacticAvailable(ui.tactic, mine, b)) ui.tactic = "assault";
+        mine.tactic = ui.tactic;
+        mine.focus = ui.focus;
+        var eOrd = chooseAutoOrders(b, enemy);
+        enemy.tactic = eOrd.tactic;
+        enemy.focus = eOrd.focus;
         resolveRound(b);
         if (b.finished) {
             ui.stage = "result";
@@ -1487,7 +1812,7 @@
         var b = ui.active;
         if (!b) return;
         if (!b.started) {
-            setFormation(b, b.atk, ui.formation || "line");
+            setFormation(b, playerSide(b), ui.formation || "line");
             b.started = true;
         }
         var guard = 0;
@@ -1509,6 +1834,7 @@
     function retreatBattleClick() {
         var b = ui.active;
         if (!b) return;
+        if (b.isDefense) return;
         var item = b.item;
         if (!item) { closeActive(); return; }
         var e = item.e;
@@ -1555,61 +1881,26 @@
     }
 
     function closeActive() {
+        storeActiveSession();
+        var s = ui.activeSession;
+        if (s) {
+            var idx = ui.sessions.indexOf(s);
+            if (idx !== -1) ui.sessions.splice(idx, 1);
+        }
         ui.active = null;
+        ui.activeSession = null;
         ui.stage = "deploy";
-        closeMask();
-        if (ui.queue.length) {
-            openNext();
-        } else {
-            var g = window.__cv3;
-            if (g && g.data) g.data.pause = ui.savedPause;
-        }
+        if (ui.sessions.length) openSessionOrNext(ui.sessions[0]);
+        else finishAllClosed();
     }
 
-    function openNext() {
-        var item = ui.queue.shift();
-        if (!item) {
-            closeMask();
-            var g0 = window.__cv3;
-            if (g0 && g0.data) g0.data.pause = ui.savedPause;
-            ui.active = null;
-            return;
-        }
-        var ds = item.ds;
-        var g = window.__cv3;
-        try {
-            var b = createBattle(ds, item.e.troops, item.city.troops || {}, item.city, 0, { manual: true });
-            b.item = item;
-            // defender auto formation
-            setFormation(b, b.def, formationFor(b, b.def));
-            ui.active = b;
-            ui.stage = "deploy";
-            ui.formation = "line";
-            setFormation(b, b.atk, "line");
-            b.uiFormation = "line";
-            ui.tactic = "assault";
-            ui.focus = "balanced";
-            b.uiTactic = "assault";
-            b.uiFocus = "balanced";
-            if (g && g.data) g.data.pause = true;
-            renderModal();
-        } catch (err) {
-            if (window.console && console.warn) console.warn("[cn3] open tactical battle failed", err);
-            // fallback: release attack for auto resolution
-            item.e.cn3Held = false;
-            item.e.progress = item.e.dist;
-            ui.active = null;
-            if (g && g.data) g.data.pause = ui.savedPause;
-            openNext();
-        }
-    }
-
-    /* ---------- 拦截入口 ---------- */
+    /* ---------- 拦截入口（进攻战 + 守卫战均可进入战术指挥） ---------- */
     function shouldIntercept(e, fromCity, targetCity, ds) {
         if (!e || !targetCity) return false;
         if (getMode() !== "manual") return false;
-        if (e.ownerid !== 0) return false;
-        if (targetCity.ownerid === 0) return false;
+        var playerAttacking = e.ownerid === 0 && targetCity.ownerid !== 0;
+        var playerDefending = e.ownerid !== 0 && targetCity.ownerid === 0;
+        if (!playerAttacking && !playerDefending) return false;
         if (e.cn3TacticalResult) return false;
         if (e.returning) return false;
         var holder = ds || (window.__cv3 && window.__cv3.ds);
@@ -1620,7 +1911,7 @@
             if (totalCombat(atkArmy) <= 0.3) return false;
             var defArmy = buildArmy(targetCity.troops || {}, playerOf(holder, targetCity.ownerid), conf);
             if (totalCombat(defArmy) <= 0.3) return false;
-        } catch (err) { /* fall through to intercept only if build failed? */ }
+        } catch (err) { /* fall through */ }
         return true;
     }
 
@@ -1629,14 +1920,14 @@
         var attacks = g && g.data && g.data.attacks;
         if (!attacks || !attacks.length) return;
         var active = [];
-        if (ui.active && ui.active.item && ui.active.item.e) active.push(ui.active.item.e);
-        for (var q = 0; q < ui.queue.length; q++) {
-            if (ui.queue[q] && ui.queue[q].e) active.push(ui.queue[q].e);
+        for (var qi = 0; qi < ui.sessions.length; qi++) {
+            if (ui.sessions[qi] && ui.sessions[qi].item && ui.sessions[qi].item.e) active.push(ui.sessions[qi].item.e);
         }
         for (var i = 0; i < attacks.length; i++) {
             var e = attacks[i];
             if (!e || !e.cn3Held) continue;
             if (active.indexOf(e) !== -1) continue;
+            if (e.cn3CapturePending) continue;
             e.cn3Held = false;
             if (e.dist !== undefined) e.progress = e.dist;
         }
@@ -1644,16 +1935,275 @@
 
     function begin(e, fromCity, targetCity, ds) {
         if (!e || e.cn3Held) return;
-        if (!ui.active && !ui.queue.length) {
-            var g = window.__cv3;
-            ui.savedPause = !!(g && g.data && g.data.pause);
+        if (!ui.sessions.length) {
+            var g0 = window.__cv3;
+            ui.savedPause = !!(g0 && g0.data && g0.data.pause);
         }
         e.cn3Held = true;
         e.progress = e.dist;
         var holder = ds || (window.__cv3 && window.__cv3.ds);
-        ui.queue.push({ e: e, from: fromCity, city: targetCity, ds: holder });
+        var isDefense = e.ownerid !== 0 && targetCity && targetCity.ownerid === 0;
+        var session = {
+            id: ++sessionSeq,
+            item: { e: e, from: fromCity, city: targetCity, ds: holder },
+            isDefense: !!isDefense,
+            battle: null,
+            stage: "deploy",
+            formation: "line",
+            tactic: "assault",
+            focus: "balanced",
+            fresh: true
+        };
+        ui.sessions.push(session);
         if (window.__cv3 && window.__cv3.data) window.__cv3.data.pause = true;
-        if (!ui.active) openNext();
+        var hadActive = !!ui.active;
+        if (!ui.active) {
+            openSessionOrNext(session);
+        } else {
+            storeActiveSession();
+            session.fresh = true;
+            renderModal();
+        }
+        var cityName = tr((targetCity && targetCity.name) || "");
+        if (isDefense) {
+            notifyNewBattle(holder, T("守卫战！敌军正在进攻", "Defense battle! Enemy is attacking ") + cityName, "/game/city/" + (targetCity && targetCity.id !== undefined ? targetCity.id : ""));
+        } else if (hadActive || ui.sessions.length > 1) {
+            notifyNewBattle(holder, T("新部队到来！", "New troops have arrived! ") + cityName, "/game/attacks");
+        }
+    }
+
+    /* ---------- 攻占城市：选择留守驻军 ---------- */
+    var captureCtx = null;
+
+    function capTroopName(id, ds) {
+        var td = ds && ds.conf && ds.conf.troops ? ds.conf.troops[id] : null;
+        var player = playerOf(ds, 0);
+        var name = id;
+        try {
+            if (td && typeof td.name === "function") name = td.name(player);
+            else if (td && td.name) name = td.name;
+        } catch (e) { name = id; }
+        return tr(name);
+    }
+
+    function capTotal(obj) {
+        var t = 0;
+        for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) t += Number(obj[k]) || 0;
+        return t;
+    }
+
+    function openCapturePopup(e, city, fromCity, ds, data, report) {
+        if (captureCtx) return;
+        var available = {}, order = [];
+        var troops = e.troops || {};
+        Object.keys(troops).forEach(function (id) {
+            if (id === "governor" && Number(troops[id]) <= 0) return;
+            var n = Math.floor(Number(troops[id]) || 0);
+            if (n > 0) { available[id] = n; order.push(id); }
+        });
+        if (!order.length) return;
+
+        var savedPause = !!(data && data.pause);
+        e.cn3Held = true;
+        e.cn3CapturePending = true;
+        if (data) data.pause = true;
+
+        captureCtx = {
+            e: e, city: city, fromCity: fromCity, ds: ds, data: data, report: report,
+            available: available, order: order, savedPause: savedPause, keep: {}
+        };
+        order.forEach(function (id) { captureCtx.keep[id] = available[id]; });
+
+        var cityName = tr((city && city.name) || "");
+        var fromName = tr((fromCity && fromCity.name) || "");
+        var sp = T("", " ");
+        var subText = fromName
+            ? T("留守部队将驻扎在", "Troops kept will garrison") + sp + cityName + T("；未留守的部队将返回", "; the rest will return to") + sp + fromName + T("。", ".")
+            : T("选择留守", "Choose how many troops to keep in") + sp + cityName + T("的部队数量。", ".");
+
+        var rowsHtml = "";
+        order.forEach(function (id) {
+            var n = available[id];
+            var nm = capTroopName(id, ds);
+            rowsHtml +=
+                '<div class="cn-cap-row" data-cap-unit="' + escapeHtml(id) + '" data-cap-max="' + n + '">' +
+                '<span class="cn-cap-name">' + escapeHtml(nm) + '</span>' +
+                '<span class="cn-cap-avail">×' + n + '</span>' +
+                '<div class="cn-cap-step">' +
+                '<button type="button" class="cn-cap-step-btn" data-cap-step="-1" aria-label="' + T("减少", "Decrease") + '">−</button>' +
+                '<input type="number" class="cn-cap-input" min="0" max="' + n + '" step="1" value="' + n + '" inputmode="numeric" aria-label="' + escapeHtml(nm) + '">' +
+                '<button type="button" class="cn-cap-step-btn" data-cap-step="1" aria-label="' + T("增加", "Increase") + '">+</button>' +
+                '</div></div>';
+        });
+
+        var mask = document.createElement("div");
+        mask.className = "cn-cap-mask";
+        mask.setAttribute("data-cn-no-translate", "1");
+        mask.innerHTML =
+            '<div class="cn-cap-card" role="dialog" aria-modal="true" aria-label="' + T("分配驻军", "Assign Garrison") + '">' +
+            '<div class="cn-cap-head"><i class="fas fa-flag" aria-hidden="true"></i><div>' +
+            '<h3>' + T("分配驻军", "Assign Garrison") + ' <span>GARRISON</span></h3>' +
+            '<p>' + escapeHtml(subText) + '</p></div></div>' +
+            '<div class="cn-cap-body">' +
+            '<div class="cn-cap-list">' + rowsHtml + '</div>' +
+            '<div class="cn-cap-summary">' +
+            '<span>' + T("留守 ", "Keep ") + '<b data-cap-keep="1">' + capTotal(captureCtx.keep) + '</b> ' + T("支", "units") + '</span>' +
+            '<span>' + T("返回 ", "Return ") + '<b data-cap-return="1">0</b> ' + T("支", "units") + '</span>' +
+            '</div>' +
+            '<div class="cn-cap-actions">' +
+            '<button type="button" class="btn btn-sm btn-outline-secondary" data-cap-act="none">' + T("全部返回", "Return All") + '</button>' +
+            '<button type="button" class="btn btn-sm btn-outline-secondary" data-cap-act="all">' + T("全部留守", "Keep All") + '</button>' +
+            '<span class="cn-cap-spacer"></span>' +
+            '<button type="button" class="btn btn-sm btn-primary" data-cap-act="confirm"><i class="fas fa-check" aria-hidden="true"></i> ' + T("确认驻军", "Confirm Garrison") + '</button>' +
+            '</div></div></div>';
+        document.body.appendChild(mask);
+
+        function readRows() {
+            var keep = {}, rows = mask.querySelectorAll(".cn-cap-row");
+            for (var i = 0; i < rows.length; i++) {
+                var row = rows[i];
+                var id = row.getAttribute("data-cap-unit");
+                var max = parseInt(row.getAttribute("data-cap-max"), 10) || 0;
+                var input = row.querySelector(".cn-cap-input");
+                var v = parseInt(input && input.value, 10);
+                if (!isFinite(v) || v < 0) v = 0;
+                if (v > max) v = max;
+                keep[id] = v;
+            }
+            captureCtx.keep = keep;
+            return keep;
+        }
+        function refreshSummary() {
+            var keep = readRows();
+            var keepTotal = capTotal(keep);
+            var availTotal = capTotal(captureCtx.available);
+            var kEl = mask.querySelector("[data-cap-keep]");
+            var rEl = mask.querySelector("[data-cap-return]");
+            if (kEl) kEl.textContent = String(keepTotal);
+            if (rEl) rEl.textContent = String(Math.max(0, availTotal - keepTotal));
+        }
+        function setAll(valueFn) {
+            var rows = mask.querySelectorAll(".cn-cap-row");
+            for (var i = 0; i < rows.length; i++) {
+                var max = parseInt(rows[i].getAttribute("data-cap-max"), 10) || 0;
+                var input = rows[i].querySelector(".cn-cap-input");
+                if (input) input.value = String(valueFn(max));
+            }
+            refreshSummary();
+        }
+
+        mask.addEventListener("input", function (ev) {
+            if (ev.target && ev.target.classList && ev.target.classList.contains("cn-cap-input")) {
+                var row = ev.target.closest ? ev.target.closest(".cn-cap-row") : null;
+                if (row) {
+                    var max = parseInt(row.getAttribute("data-cap-max"), 10) || 0;
+                    var v = parseInt(ev.target.value, 10);
+                    if (!isFinite(v) || v < 0) v = 0;
+                    if (v > max) { v = max; ev.target.value = String(v); }
+                }
+                refreshSummary();
+            }
+        });
+        mask.addEventListener("click", function (ev) {
+            var t = ev.target;
+            if (!t || !t.closest) return;
+            var stepBtn = t.closest("[data-cap-step]");
+            if (stepBtn) {
+                var row = stepBtn.closest(".cn-cap-row");
+                if (!row) return;
+                var input = row.querySelector(".cn-cap-input");
+                var max = parseInt(row.getAttribute("data-cap-max"), 10) || 0;
+                var v = parseInt(input && input.value, 10);
+                if (!isFinite(v)) v = 0;
+                v += parseInt(stepBtn.getAttribute("data-cap-step"), 10) || 0;
+                v = Math.max(0, Math.min(max, v));
+                if (input) input.value = String(v);
+                refreshSummary();
+                return;
+            }
+            var actBtn = t.closest("[data-cap-act]");
+            if (!actBtn) return;
+            var act = actBtn.getAttribute("data-cap-act");
+            if (act === "all") setAll(function (max) { return max; });
+            else if (act === "none") setAll(function () { return 0; });
+            else if (act === "confirm") confirmCapturePopup(mask);
+        });
+        mask.addEventListener("keydown", function (ev) {
+            if (ev.key === "Enter" && ev.target && ev.target.classList && ev.target.classList.contains("cn-cap-input")) {
+                ev.preventDefault();
+                confirmCapturePopup(mask);
+            }
+        });
+        captureCtx.mask = mask;
+        refreshSummary();
+        setTimeout(function () {
+            var first = mask.querySelector(".cn-cap-input");
+            if (first) { try { first.focus(); first.select(); } catch (e) { /* ignore */ } }
+        }, 30);
+    }
+
+    function confirmCapturePopup(mask) {
+        var c = captureCtx;
+        if (!c) return;
+        var keep = c.keep || {};
+        var rows = mask ? mask.querySelectorAll(".cn-cap-row") : [];
+        for (var i = 0; i < rows.length; i++) {
+            var row = rows[i];
+            var id = row.getAttribute("data-cap-unit");
+            var max = parseInt(row.getAttribute("data-cap-max"), 10) || 0;
+            var input = row.querySelector(".cn-cap-input");
+            var v = parseInt(input && input.value, 10);
+            if (!isFinite(v) || v < 0) v = 0;
+            if (v > max) v = max;
+            keep[id] = v;
+        }
+        var e = c.e, city = c.city, ds = c.ds, data = c.data;
+        Object.keys(c.available).forEach(function (id) {
+            var max = c.available[id];
+            var k = Math.max(0, Math.min(max, Number(keep[id]) || 0));
+            var rem = max - k;
+            if (k > 0) {
+                city.troops = city.troops || {};
+                city.troops[id] = (Number(city.troops[id]) || 0) + k;
+            }
+            if (rem > 0) e.troops[id] = rem;
+            else delete e.troops[id];
+        });
+        var hasReturn = false;
+        Object.keys(e.troops || {}).forEach(function (id) {
+            if ((Number(e.troops[id]) || 0) > 0) hasReturn = true;
+        });
+        if (hasReturn) {
+            e.returning = true;
+            e.progress = Math.max(Number(e.progress) || 0, Number(e.dist) || 0);
+            e.cn3Held = false;
+            delete e.cn3CapturePending;
+        } else {
+            if (Number(e.gold) > 0 && c.fromCity && c.fromCity.ownerid === 0) {
+                c.fromCity.gold = (Number(c.fromCity.gold) || 0) + Number(e.gold);
+            }
+            if (data && data.attacks) {
+                var idx = data.attacks.indexOf(e);
+                if (idx !== -1) data.attacks.splice(idx, 1);
+            }
+            e.cn3Held = false;
+            delete e.cn3CapturePending;
+        }
+        if (mask && mask.parentNode) mask.parentNode.removeChild(mask);
+        captureCtx = null;
+        if (data) data.pause = c.savedPause;
+        try {
+            if (data && data.attacks && ds && ds.updateStats) ds.updateStats();
+        } catch (err) { /* ignore */ }
+        /* 触发一次窗口事件，便于界面层刷新城市面板 */
+        try { window.dispatchEvent(new CustomEvent("cn3:capture-confirmed")); } catch (err) { /* ignore */ }
+    }
+
+    function onCityCaptured(e, city, fromCity, ds, data, report) {
+        if (!e || e.ownerid !== 0 || !city || city.ownerid !== 0) return;
+        if (e.cn3CapturePending || e.cn3CaptureDone) return;
+        e.cn3CaptureDone = true;
+        openCapturePopup(e, city, fromCity, ds, data, report);
     }
 
     // expose engine + integration
@@ -1661,6 +2211,7 @@
         autoResolve: autoResolve,
         shouldIntercept: shouldIntercept,
         begin: begin,
+        onCityCaptured: onCityCaptured,
         getMode: getMode,
         setMode: setMode,
         getActiveBattle: function () { return ui.active; },
