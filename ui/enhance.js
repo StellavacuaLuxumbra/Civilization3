@@ -381,7 +381,7 @@
             var tags = document.createElement("div");
             tags.className = "cn-home-tags";
             var items = [
-                ["v3.0.0", "", "cn-home-tag cn-home-tag-ver"],
+                ["v3.0.1", "", "cn-home-tag cn-home-tag-ver"],
                 [T("手机适配", "Mobile Ready"), "Mobile Ready", "cn-home-tag"],
                 [T("战术指挥", "Tactical Command"), "Tactical Command", "cn-home-tag"],
                 [T("军校", "Officer Academy"), "Officer Academy", "cn-home-tag"],
@@ -633,7 +633,8 @@
             T('<div class="cn-changelog-head"><div><h3>更新日志 <span>Changelog</span></h3><p>文明III 本地增强版</p></div>', "<div class=\"cn-changelog-head\"><div><h3>Changelog <span>Changelog</span></h3><p>Civilization III Enhanced Edition</p></div>") +
             T('<button type="button" class="cn-changelog-close" aria-label="关闭">×</button></div>', "<button type=\"button\" class=\"cn-changelog-close\" aria-label=\"Close\">×</button></div>") +
             '<div class="cn-changelog-body">' +
-            T('<h4>v3.0.0 <small>完整汉化 · 中英文切换 · 手机版 · 多战场 · 驻军分配 · 行军驿站</small></h4><ul>' +
+            T('<h4>v3.0.1 <small>完整汉化 · 中英文切换 · 手机版 · 多战场 · 驻军分配 · 行军驿站</small></h4><ul>' +
+                '<li><b>手机版界面重构：</b>顶栏改为单行横向拖动；城市页顶部状态条横向滑动，市民 / 部队 / 建筑三张卡片改为左右滑动切换；首页亮点标签横向滑动；神祇与每日奖励快捷入口移入抽屉，移除遮挡内容的悬浮按钮；世界地图右上控制按钮横排。</li>' +
                 '<li><b>完整汉化：</b>补全帮助页面（含改良设施 / 地形 / 宗教 / 战争 / 外交 / 金币等章节）、建造与科技说明、动态消息、按钮与悬浮提示等遗漏文本；新增 title / placeholder / aria-label 属性翻译，界面与提示基本不再夹杂英文。</li>' +
                 '<li><b>中英文切换：</b>选项页新增「界面语言」卡片，首页右上角与游戏顶栏也提供快捷切换（默认简体中文）。支持 <b>简体中文</b> 与 <b>English</b>：英文模式保留游戏原版英文，并同步切换战术指挥、战报复盘、成就、奇遇、模拟器、选项卡片与更新日志等全部自定义界面；切换前自动保存进度，语言偏好保存在 localStorage（cn3_lang）。</li>' +
                 '<li><b>手机版适配：</b>侧栏改为抽屉导航，顶栏压缩为紧凑双行；城市、科技树、世界地图、选项、帮助、模拟器、弹窗与表单全面适配触屏；世界地图支持单指拖动与双指缩放；标签页可横向滑动，新游戏难度卡片双列显示；适配刘海屏安全区与 iOS 输入不缩放。</li>' +
@@ -643,7 +644,8 @@
                 '<li><b>道路修建调整：</b>道路与铁路按路径长度收费（道路每格 80 金币），点击道路目标后沿城市到目标的路径逐格自动铺设；工人不会被消耗，只需支付金币，完工后仍可继续下令。</li>' +
                 '<li><b>城市名完整汉化：</b>补全 26 个文明共 1035 条（1026 个不重复）城市名的中文译名，世界地图、城市列表、顶栏、战报与提示同步显示中文；英文模式保留原版英文城市名。</li>' +
                 '</ul>',
-                '<h4>v3.0.0 <small>Full Localization · Chinese/English · Mobile · Multi-Battle · Garrison · March Relay</small></h4><ul>' +
+                '<h4>v3.0.1 <small>Full Localization · Chinese/English · Mobile · Multi-Battle · Garrison · March Relay</small></h4><ul>' +
+                '<li><b>Mobile UI redesign:</b> the topbar is a single horizontally draggable row; the city top status strip scrolls sideways and the citizens / troops / buildings cards swipe horizontally; home highlight tags scroll horizontally; Deities and Daily shortcuts move into the drawer and floating overlay buttons are removed; world-map controls are laid out horizontally.</li>' +
                 '<li><b>Full Chinese localization:</b> filled missing translations across Help (improvements / terrain / religion / war / diplomacy / gold sections), building and tech descriptions, dynamic messages, buttons and tooltips; added title / placeholder / aria-label attribute translation so the interface is no longer mixed with English.</li>' +
                 '<li><b>Chinese / English switch:</b> Options adds an Interface Language card, with quick toggles at the home corner and in the topbar (Simplified Chinese by default). Supports <b>Chinese</b> and <b>English</b>: English mode keeps the original game text and also translates all custom UI including Tactical Command, Tactical Debrief, Achievements, Encounters, Simulator panel, Options cards and Changelog. Progress is saved before reload; preference is stored in localStorage (cn3_lang).</li>' +
                 '<li><b>Mobile support:</b> the sidebar becomes an off-canvas drawer and the topbar shrinks to two compact rows; city, tech tree, world map, options, help, simulator, modals and forms are touch-friendly; the world map supports one-finger pan and pinch zoom; tabs scroll horizontally and new-game difficulty cards use two columns; notch safe areas and iOS input zoom are handled.</li>' +
@@ -1318,6 +1320,40 @@
                 var item = ev.target && ev.target.closest ? ev.target.closest("li.list-group-item") : null;
                 if (item) setMobileNavOpen(false);
             });
+        }
+
+        var drawerList = drawer.querySelector("ul.list-group:not(.list-group-min)");
+        if (drawerList && !drawerList.querySelector(".cn-mobile-extra")) {
+            var extras = [
+                { hash: "#game/deity", icon: "fa-ankh", zh: "神祇", en: "Deities" },
+                { hash: "#game/daily", icon: "fa-gift", zh: "每日奖励", en: "Daily Bonus" }
+            ];
+            for (var ex = 0; ex < extras.length; ex++) {
+                (function (item) {
+                    var li = document.createElement("li");
+                    li.className = "list-group-item cn-mobile-extra";
+                    li.setAttribute("data-cn-no-translate", "1");
+                    li.setAttribute("tabindex", "0");
+                    li.title = T(item.zh + " · " + item.en, item.en);
+                    li.innerHTML = '<i class="fas ' + item.icon + ' cn-nav-ico" aria-hidden="true"></i>' +
+                        '<span class="cn-nav-text"><span class="cn-nav-zh">' + T(item.zh, item.en) + '</span>' +
+                        (IS_EN ? "" : '<span class="cn-nav-en">' + item.en + '</span>') + '</span>';
+                    li.addEventListener("click", function () {
+                        setMobileNavOpen(false);
+                        location.hash = item.hash;
+                    });
+                    li.addEventListener("keydown", function (ev) {
+                        if (ev.key === "Enter" || ev.key === " ") {
+                            ev.preventDefault();
+                            setMobileNavOpen(false);
+                            location.hash = item.hash;
+                        }
+                    });
+                    var anchor = drawerList.querySelector("li.text-secondary");
+                    if (anchor) drawerList.insertBefore(li, anchor);
+                    else drawerList.appendChild(li);
+                })(extras[ex]);
+            }
         }
 
         if (!document.querySelector(".cn-mobile-backdrop")) {

@@ -5370,3 +5370,240 @@ html[data-cn-theme="light"] .cn-mobile-drawer-close {
 html[data-cn-theme="light"] .cn-mobile-backdrop {
   background: rgba(40, 30, 14, .45);
 }
+
+/* ---------- 15. 移动端重新设计（v3.0.1）：横向拖拽 + 极简应用式布局 ---------- */
+@media (max-width: 820px) {
+  /* 顶栏：单行横向滑动，隐藏滚动条；菜单按钮固定在左侧 */
+  app-topbar nav {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 4px 6px !important;
+    gap: 4px;
+    min-height: 0;
+  }
+
+  app-topbar nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  app-topbar nav > * {
+    flex: 0 0 auto !important;
+  }
+
+  app-topbar nav .cn-mobile-menu-btn {
+    position: sticky;
+    left: 0;
+    z-index: 8;
+    width: 34px;
+    height: 34px;
+    background: #0d1930;
+    border-color: rgba(232, 193, 112, .34);
+    box-shadow: 6px 0 12px rgba(4, 8, 18, .55);
+  }
+
+  html[data-cn-theme="light"] app-topbar nav .cn-mobile-menu-btn {
+    background: #f8f2e7;
+    box-shadow: 6px 0 12px rgba(80, 60, 30, .16);
+  }
+
+  app-topbar nav > .ml-auto {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start;
+    margin-left: 2px !important;
+    padding-top: 0;
+    border-top: 0;
+    gap: 4px;
+  }
+
+  app-topbar nav .text-truncate {
+    max-width: 78px !important;
+  }
+
+  app-topbar nav > div:not(.ml-auto),
+  app-topbar nav > a:not(.cn-brand) {
+    padding: 2px 6px !important;
+    font-size: 11px;
+    gap: 3px;
+  }
+
+  app-topbar nav > .ml-auto > span.cursor-pointer {
+    width: 30px;
+    height: 30px;
+  }
+
+  app-topbar nav .btn-group > .btn,
+  app-topbar nav .btn-group.mr-2 > .btn:first-child,
+  app-topbar nav .btn-group.dropdown > .dropdown-toggle,
+  app-topbar nav .cn-lang-toggle,
+  app-topbar nav .cn-theme-toggle,
+  app-topbar nav .btn-outline-warning {
+    height: 30px;
+  }
+
+  app-topbar nav .btn-group.mr-2 > .btn:first-child {
+    padding: 0 7px !important;
+  }
+
+  app-topbar nav .btn-group.dropdown > .dropdown-toggle {
+    width: 28px !important;
+    min-width: 28px !important;
+  }
+
+  app-topbar nav .cn-lang-toggle,
+  app-topbar nav .cn-theme-toggle {
+    width: 30px;
+    min-width: 30px;
+  }
+
+  app-topbar nav .btn-outline-warning {
+    padding: 0 7px !important;
+    font-size: 10.5px;
+  }
+
+  /* 城市页：顶部状态条横向滑动；主体三张卡片横向滑动切换（市民 / 部队 / 建筑） */
+  app-citycontainer > div {
+    padding: 0 6px 6px;
+  }
+
+  app-citytopmenu nav.flex-wrap {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 10px;
+    padding: 6px 8px !important;
+    margin: 5px 0 6px !important;
+  }
+
+  app-citytopmenu nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  app-citytopmenu nav > div {
+    flex: 0 0 auto;
+  }
+
+  app-citycontainer > div > .row.flex-fill {
+    flex-wrap: nowrap !important;
+    align-content: stretch;
+    align-items: stretch;
+    gap: 8px;
+    height: auto !important;
+    min-height: 0;
+    flex: 1 1 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 0 0 2px !important;
+  }
+
+  app-citycontainer > div > .row.flex-fill::-webkit-scrollbar {
+    display: none;
+  }
+
+  app-citycontainer > div > .row.flex-fill > .col-6,
+  app-citycontainer > div > .row.flex-fill > .col-3 {
+    flex: 0 0 calc(100% - 16px) !important;
+    width: calc(100% - 16px) !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scroll-snap-align: start;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 11px !important;
+  }
+
+  /* 底部城市切换条横向滑动 */
+  app-citycontainer > div > .row.border-top {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 5px 4px 0 !important;
+    gap: 6px;
+  }
+
+  app-citycontainer > div > .row.border-top::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 浮动快捷入口移入抽屉，不再遮挡城市页 */
+  app-game > .bounce,
+  app-game:has(app-citycontainer) > .bounce,
+  app-game:has(app-world) > .bounce {
+    display: none !important;
+  }
+
+  /* 首页亮点标签横向滑动 */
+  .cn-home-tags {
+    flex-wrap: nowrap !important;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 2px 2px 4px;
+    margin-bottom: 12px;
+    scroll-snap-type: x proximity;
+  }
+
+  .cn-home-tags::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cn-home-tag {
+    flex: 0 0 auto;
+  }
+
+  /* 世界地图右上控制按钮横向排列，减少纵向遮挡 */
+  app-world .position-relative.h-100 > div.position-absolute.flex-column {
+    flex-direction: row !important;
+    align-items: center;
+    gap: 6px;
+    top: 8px !important;
+    right: 8px !important;
+  }
+
+  app-world .position-relative.h-100 > div.position-absolute.flex-column .btn-light {
+    margin-bottom: 0 !important;
+  }
+
+  /* 移除悬浮按钮后，内容页底部不再预留大块空间 */
+  app-empire,
+  app-policies,
+  app-reports,
+  app-attacks,
+  app-simulator,
+  app-diplomacy,
+  app-powers,
+  app-deity,
+  app-daily,
+  app-notifications,
+  app-help,
+  app-support,
+  app-options {
+    padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  app-home:has(ngb-tabset) .tab-pane {
+    padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* 抽屉内额外快捷入口 */
+  app-leftmenu .list-group .list-group-item.cn-mobile-extra .cn-nav-ico {
+    flex: 0 0 auto;
+    width: 18px;
+    text-align: center;
+    color: var(--cn-gold);
+    opacity: .88;
+  }
+}
