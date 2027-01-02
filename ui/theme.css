@@ -4391,7 +4391,7 @@ html[data-cn-theme="light"] .cn-lang-choice > i {
   }
 }
 
-/* ---------- 14. 移动端适配（v3.8.0，<= 820px / <= 480px） ---------- */
+/* ---------- 14. 移动端适配（v3.0.0，<= 820px / <= 480px） ---------- */
 .cn-mobile-menu-btn,
 .cn-mobile-drawer-head,
 .cn-mobile-backdrop {
