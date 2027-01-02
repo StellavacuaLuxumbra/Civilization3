@@ -4261,6 +4261,8 @@ Object.assign(cnItems, {
   'Fullscreen': '全屏',
   'Exit fullscreen': '退出全屏',
   'March Relay': '行军驿站',
+  'Vassal King': '诸侯王',
+  'Vassal Kings': '诸侯王',
   'AI attacks disabled': '电脑不会主动进攻',
   'AI attacks enabled': '电脑会主动进攻',
   'AI attacks enabled but rare': '电脑偶尔会进攻',

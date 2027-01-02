@@ -390,7 +390,10 @@
                 [T("明暗主题", "Light & Dark"), "Light & Dark", "cn-home-tag"],
                 [T("帝国成就", "Achievements"), "Achievements", "cn-home-tag"],
                 [T("奇遇宝珠", "Encounter Orb"), "Encounter Orb", "cn-home-tag"],
-                [T("91×91 大地图", "91×91 World Map"), "Expanded Map", "cn-home-tag"]
+                [T("诸侯王", "Vassal Kings"), "Vassal Kings", "cn-home-tag"],
+                [T("5000×5000 无垠世界", "5000×5000 Boundless World"), "Boundless World", "cn-home-tag"],
+                [T("万国文明", "Diverse Civilizations"), "Diverse Civilizations", "cn-home-tag"],
+                [T("六百里加急", "600-Li Express"), "600-Li Express", "cn-home-tag"]
             ];
             for (var i = 0; i < items.length; i++) {
                 var chip = document.createElement("span");
@@ -633,7 +636,11 @@
             T('<div class="cn-changelog-head"><div><h3>更新日志 <span>Changelog</span></h3><p>文明III 本地增强版</p></div>', "<div class=\"cn-changelog-head\"><div><h3>Changelog <span>Changelog</span></h3><p>Civilization III Enhanced Edition</p></div>") +
             T('<button type="button" class="cn-changelog-close" aria-label="关闭">×</button></div>', "<button type=\"button\" class=\"cn-changelog-close\" aria-label=\"Close\">×</button></div>") +
             '<div class="cn-changelog-body">' +
-            T('<h4>v3.0.1 <small>完整汉化 · 中英文切换 · 手机版 · 多战场 · 驻军分配 · 行军驿站</small></h4><ul>' +
+            T('<h4>v3.0.1 <small>完整汉化 · 无垠世界 · 诸侯王 · 六百里加急 · 手机版</small></h4><ul>' +
+                '<li><b>诸侯王系统：</b>总督可升级为诸侯王，经费固定为当前总督经费的 10 倍；诸侯王可派出远征探索地图、讨伐新国家并占领城市。后期（时代等级 16+）诸侯王战力自动超越所有文明，成为天下最强。</li>' +
+                '<li><b>5000×5000 无垠世界与万国文明：</b>地图扩展至 ±2500（约 5000×5000），采用稀疏探索记录与程序化地形，旧存档原有地图区域完整保留；探索途中动态生成 16 种类型、各具特色与配色的新文明，并支持图鉴收录与发现奖励。</li>' +
+                '<li><b>前期留存与粘性玩法：</b>城市页新增「开拓」面板：探索令自动恢复（离线也恢复）、探索队自动/定向探索、探索地点奇遇、开拓金库（超额金币自动补给城市）、每日任务与连续签到、前期开拓任务、探索里程碑加速与文明图鉴；离线期间探索队继续推进并结算收益。</li>' +
+                '<li><b>世界地图调兵 / 运金与六百里加急：</b>在世界地图选中己方城市可直接点击「派兵 / 运金」前往其他城市，并在调遣弹窗勾选「六百里加急」：行军 / 运金速度提升至 200%，派兵时随机阵亡约 10% 军队。</li>' +
                 '<li><b>手机版界面重构：</b>顶栏改为单行横向拖动；城市页顶部状态条横向滑动，市民 / 部队 / 建筑三张卡片改为左右滑动切换；首页亮点标签横向滑动；神祇与每日奖励快捷入口移入抽屉，移除遮挡内容的悬浮按钮；世界地图右上控制按钮横排。</li>' +
                 '<li><b>完整汉化：</b>补全帮助页面（含改良设施 / 地形 / 宗教 / 战争 / 外交 / 金币等章节）、建造与科技说明、动态消息、按钮与悬浮提示等遗漏文本；新增 title / placeholder / aria-label 属性翻译，界面与提示基本不再夹杂英文。</li>' +
                 '<li><b>中英文切换：</b>选项页新增「界面语言」卡片，首页右上角与游戏顶栏也提供快捷切换（默认简体中文）。支持 <b>简体中文</b> 与 <b>English</b>：英文模式保留游戏原版英文，并同步切换战术指挥、战报复盘、成就、奇遇、模拟器、选项卡片与更新日志等全部自定义界面；切换前自动保存进度，语言偏好保存在 localStorage（cn3_lang）。</li>' +
@@ -644,7 +651,11 @@
                 '<li><b>道路修建调整：</b>道路与铁路按路径长度收费（道路每格 80 金币），点击道路目标后沿城市到目标的路径逐格自动铺设；工人不会被消耗，只需支付金币，完工后仍可继续下令。</li>' +
                 '<li><b>城市名完整汉化：</b>补全 26 个文明共 1035 条（1026 个不重复）城市名的中文译名，世界地图、城市列表、顶栏、战报与提示同步显示中文；英文模式保留原版英文城市名。</li>' +
                 '</ul>',
-                '<h4>v3.0.1 <small>Full Localization · Chinese/English · Mobile · Multi-Battle · Garrison · March Relay</small></h4><ul>' +
+                '<h4>v3.0.1 <small>Boundless World · Vassal Kings · 600-Li Express · Full Localization · Mobile</small></h4><ul>' +
+                '<li><b>Vassal Kings:</b> Governors can be promoted to Vassal Kings at 10× the current Governor funding. Vassal Kings lead Grand Expeditions to explore the map, fight new nations and capture cities. From the late game (era rank 16+), their power automatically eclipses every civilization.</li>' +
+                '<li><b>5000×5000 Boundless World & Diverse Civilizations:</b> the world expands to ±2500 (about 5000×5000) using sparse exploration records and procedural terrain while fully preserving the original map area of old saves. 16 distinct civilization archetypes with unique names, colors and traits are generated dynamically during exploration, with a codex and discovery rewards.</li>' +
+                '<li><b>Early-game retention & stickiness:</b> a new Frontier panel on the city page offers recharging survey tokens (also offline), auto/directional survey parties, exploration sites, a Frontier Reserve that auto-credits overflow gold, daily tasks and streak gifts, early quests, exploration milestones with permanent speed boosts, and a civilization codex. Active parties keep exploring offline and report gains on return.</li>' +
+                '<li><b>World-map troop / gold dispatch & 600-Li Express:</b> select one of your cities on the world map to dispatch troops or send gold to another city with clear buttons. The dispatch dialog adds a "600-Li Express" checkbox: march / transport speed becomes 200%, while about 10% of dispatched troops perish at random when moving troops.</li>' +
                 '<li><b>Mobile UI redesign:</b> the topbar is a single horizontally draggable row; the city top status strip scrolls sideways and the citizens / troops / buildings cards swipe horizontally; home highlight tags scroll horizontally; Deities and Daily shortcuts move into the drawer and floating overlay buttons are removed; world-map controls are laid out horizontally.</li>' +
                 '<li><b>Full Chinese localization:</b> filled missing translations across Help (improvements / terrain / religion / war / diplomacy / gold sections), building and tech descriptions, dynamic messages, buttons and tooltips; added title / placeholder / aria-label attribute translation so the interface is no longer mixed with English.</li>' +
                 '<li><b>Chinese / English switch:</b> Options adds an Interface Language card, with quick toggles at the home corner and in the topbar (Simplified Chinese by default). Supports <b>Chinese</b> and <b>English</b>: English mode keeps the original game text and also translates all custom UI including Tactical Command, Tactical Debrief, Achievements, Encounters, Simulator panel, Options cards and Changelog. Progress is saved before reload; preference is stored in localStorage (cn3_lang).</li>' +

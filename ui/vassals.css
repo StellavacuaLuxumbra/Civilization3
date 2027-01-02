@@ -1,0 +1,567 @@
+/* ============================================================
+   文明III · 诸侯王与远征系统样式（v3.0.1）
+   ============================================================ */
+.cn-vassal-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  padding: 3px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(232, 193, 112, .28);
+  background: rgba(232, 193, 112, .09);
+  color: var(--cn-gold-2, #f7e1ab);
+  font-family: var(--cn-font, "Segoe UI", "Microsoft YaHei UI", sans-serif);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.cn-vassal-open:hover {
+  background: rgba(232, 193, 112, .2);
+  border-color: var(--cn-gold, #e8c170);
+  color: #fff3d6;
+}
+
+.cn-vassal-open > i {
+  color: #f2cc78;
+  font-size: 12px;
+}
+
+.cn-vassal-badge {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #f5d991, #d2a34c);
+  color: #1a1305;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.cn-vassal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 138000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(3, 7, 15, .78);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  color: var(--cn-text, #edf1f8);
+  font-family: var(--cn-font, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cn-vassal-mask *,
+.cn-vassal-mask *::before,
+.cn-vassal-mask *::after {
+  box-sizing: border-box;
+}
+
+html[data-cn-theme="light"] .cn-vassal-mask {
+  background: rgba(44, 33, 18, .46);
+}
+
+.cn-vassal-card {
+  width: min(620px, 100%);
+  max-height: calc(100vh - 28px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--cn-line-strong, rgba(232, 193, 112, .4));
+  background: linear-gradient(160deg, rgba(21, 39, 71, .98), rgba(8, 15, 30, .99));
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .55);
+  color: var(--cn-text, #edf1f8);
+}
+
+html[data-cn-theme="light"] .cn-vassal-card {
+  background: linear-gradient(160deg, #fffdf8, #f3ebdb);
+  color: #243044;
+  box-shadow: 0 28px 80px rgba(50, 36, 16, .28);
+}
+
+.cn-vassal-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 16px 12px;
+  border-bottom: 1px solid var(--cn-line-soft, rgba(255, 255, 255, .08));
+  background: linear-gradient(90deg, rgba(232, 193, 112, .13), transparent 68%);
+}
+
+.cn-vassal-head-ico {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: linear-gradient(160deg, #f5d991, #d2a34c);
+  color: #1a1305;
+  font-size: 18px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+}
+
+.cn-vassal-head-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cn-vassal-head h3 {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: var(--cn-gold-2, #f7e1ab);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.cn-vassal-head h3 span {
+  color: var(--cn-text-mute, #73829b);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+
+.cn-vassal-head p {
+  margin: 4px 0 0;
+  color: var(--cn-text-dim, #a9b6cb);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+html[data-cn-theme="light"] .cn-vassal-head h3 { color: #8c5b14; }
+html[data-cn-theme="light"] .cn-vassal-head p { color: #4c5a70; }
+
+.cn-vassal-close {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--cn-line-soft, rgba(255, 255, 255, .08));
+  background: rgba(255, 255, 255, .05);
+  color: var(--cn-gold-2, #f7e1ab);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.cn-vassal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.cn-vassal-city {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--cn-line-soft, rgba(255, 255, 255, .08));
+  background: rgba(255, 255, 255, .035);
+  color: var(--cn-text-dim, #a9b6cb);
+  font-size: 12px;
+}
+
+.cn-vassal-city > i { color: var(--cn-gold, #e8c170); }
+.cn-vassal-city > b { color: #fff1cd; font-size: 13.5px; }
+html[data-cn-theme="light"] .cn-vassal-city > b { color: #5a3a09; }
+
+.cn-vassal-power {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(232, 193, 112, .28);
+  background: linear-gradient(160deg, rgba(232, 193, 112, .11), rgba(255, 255, 255, .025));
+}
+
+.cn-vassal-power-main,
+.cn-vassal-power-side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cn-vassal-power-main { flex: 1 1 52%; }
+.cn-vassal-power-side { flex: 1 1 48%; }
+
+.cn-vassal-power-main > span,
+.cn-vassal-power-side > span {
+  color: var(--cn-text-mute, #73829b);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+.cn-vassal-power-main > strong {
+  color: #ffe6a8;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: .01em;
+  word-break: break-all;
+}
+
+.cn-vassal-power-side > b {
+  color: var(--cn-text, #edf1f8);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  word-break: break-all;
+}
+
+.cn-vassal-power-side > small {
+  color: var(--cn-text-mute, #73829b);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cn-vassal-power-div {
+  flex: 0 0 1px;
+  background: rgba(232, 193, 112, .22);
+}
+
+html[data-cn-theme="light"] .cn-vassal-power {
+  border-color: rgba(154, 106, 34, .26);
+  background: linear-gradient(160deg, rgba(180, 123, 34, .12), rgba(255, 255, 255, .5));
+}
+html[data-cn-theme="light"] .cn-vassal-power-main > strong { color: #8c5b14; }
+html[data-cn-theme="light"] .cn-vassal-power-side > b { color: #2a3245; }
+html[data-cn-theme="light"] .cn-vassal-power-div { background: rgba(154, 106, 34, .22); }
+
+.cn-vassal-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 7px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--cn-line-soft, rgba(255, 255, 255, .08));
+  background: rgba(255, 255, 255, .035);
+  color: var(--cn-text-dim, #a9b6cb);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.cn-vassal-status > i {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--cn-text-mute, #73829b);
+  font-size: 12px;
+}
+
+.cn-vassal-status.cn-vassal-ahead {
+  border-color: rgba(232, 193, 112, .28);
+  background: rgba(232, 193, 112, .08);
+  color: #f3e3b9;
+}
+.cn-vassal-status.cn-vassal-ahead > i { color: #f2cc78; }
+
+.cn-vassal-status.cn-vassal-dominant {
+  border-color: rgba(245, 217, 145, .5);
+  background: linear-gradient(120deg, rgba(232, 193, 112, .22), rgba(232, 193, 112, .08));
+  color: #fff0c4;
+  font-weight: 700;
+  box-shadow: 0 0 14px rgba(232, 193, 112, .12) inset;
+}
+.cn-vassal-status.cn-vassal-dominant > i { color: #ffd979; }
+
+html[data-cn-theme="light"] .cn-vassal-status {
+  background: rgba(255, 255, 255, .6);
+  border-color: rgba(154, 106, 34, .18);
+  color: #4c5a70;
+}
+html[data-cn-theme="light"] .cn-vassal-status.cn-vassal-ahead {
+  color: #6b470d;
+  background: rgba(180, 123, 34, .09);
+  border-color: rgba(154, 106, 34, .28);
+}
+html[data-cn-theme="light"] .cn-vassal-status.cn-vassal-dominant {
+  color: #5e3b06;
+  background: linear-gradient(120deg, rgba(210, 163, 76, .26), rgba(210, 163, 76, .1));
+  border-color: rgba(154, 106, 34, .45);
+  box-shadow: none;
+}
+html[data-cn-theme="light"] .cn-vassal-status > i { color: #8c5b14; }
+
+.cn-vassal-section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.cn-vassal-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 54px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--cn-line-soft, rgba(255, 255, 255, .08));
+  background: rgba(255, 255, 255, .04);
+  color: var(--cn-text, #edf1f8);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
+}
+
+.cn-vassal-btn:hover:not(:disabled) {
+  border-color: var(--cn-gold, #e8c170);
+  background: rgba(232, 193, 112, .12);
+}
+
+.cn-vassal-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.cn-vassal-btn > i {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: rgba(232, 193, 112, .14);
+  color: var(--cn-gold-2, #f7e1ab);
+  font-size: 13px;
+}
+
+.cn-vassal-btn > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.cn-vassal-btn small {
+  color: var(--cn-text-mute, #73829b);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.cn-vassal-dispatch {
+  border-color: rgba(232, 193, 112, .3);
+  background: linear-gradient(160deg, rgba(232, 193, 112, .13), rgba(232, 193, 112, .04));
+}
+
+html[data-cn-theme="light"] .cn-vassal-btn {
+  background: rgba(255, 255, 255, .58);
+  border-color: rgba(154, 106, 34, .22);
+  color: #2a3245;
+}
+
+html[data-cn-theme="light"] .cn-vassal-btn > i {
+  background: rgba(180, 123, 34, .13);
+  color: #8c5b14;
+}
+
+html[data-cn-theme="light"] .cn-vassal-btn small { color: #6b7689; }
+
+.cn-vassal-result {
+  margin-top: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(232, 193, 112, .22);
+  background: rgba(232, 193, 112, .08);
+  color: #f6e5bc;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+html[data-cn-theme="light"] .cn-vassal-result {
+  color: #5a3a09;
+  background: rgba(180, 123, 34, .1);
+}
+
+.cn-vassal-section-title {
+  margin: 13px 0 6px;
+  color: var(--cn-gold-2, #f7e1ab);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+.cn-vassal-section-title small {
+  margin-left: 4px;
+  color: var(--cn-text-mute, #73829b);
+  font-size: 10px;
+}
+
+.cn-vassal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cn-vassal-empty {
+  padding: 12px 10px;
+  border-radius: 11px;
+  border: 1px dashed var(--cn-line-soft, rgba(255, 255, 255, .1));
+  color: var(--cn-text-mute, #73829b);
+  font-size: 12px;
+  text-align: center;
+}
+
+.cn-vassal-exp-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 11px;
+  border: 1px solid var(--cn-line-soft, rgba(255, 255, 255, .08));
+  background: rgba(255, 255, 255, .035);
+}
+
+.cn-vassal-exp-ico {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: rgba(232, 193, 112, .13);
+  color: var(--cn-gold-2, #f7e1ab);
+  font-size: 13px;
+}
+
+.cn-vassal-exp-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cn-vassal-exp-main b {
+  color: #f3e7cc;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.cn-vassal-exp-main small {
+  color: var(--cn-text-mute, #73829b);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-cn-theme="light"] .cn-vassal-exp-main b { color: #2a3245; }
+
+.cn-vassal-mini-btn {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--cn-line-soft, rgba(255, 255, 255, .1));
+  background: rgba(255, 255, 255, .05);
+  color: var(--cn-gold-2, #f7e1ab);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cn-vassal-mini-btn:hover {
+  border-color: var(--cn-gold, #e8c170);
+  background: rgba(232, 193, 112, .16);
+}
+
+html[data-cn-theme="light"] .cn-vassal-mini-btn {
+  background: rgba(255, 255, 255, .68);
+  border-color: rgba(154, 106, 34, .25);
+  color: #6f470c;
+}
+
+@media (max-width: 720px) {
+  .cn-vassal-mask {
+    padding: 8px;
+    align-items: flex-end;
+  }
+
+  .cn-vassal-card {
+    width: 100%;
+    max-height: calc(100vh - 16px);
+    border-radius: 18px;
+  }
+
+  .cn-vassal-head {
+    padding: 12px 12px 10px;
+    gap: 9px;
+  }
+
+  .cn-vassal-head-ico {
+    width: 36px;
+    height: 36px;
+    font-size: 15px;
+  }
+
+  .cn-vassal-head h3 { font-size: 16px; }
+  .cn-vassal-body { padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+
+  .cn-vassal-power {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .cn-vassal-power-main > strong { font-size: 19px; }
+  .cn-vassal-power-side > b { font-size: 15px; }
+
+  .cn-vassal-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .cn-vassal-btn {
+    min-height: 48px;
+    padding: 8px 10px;
+  }
+
+  .cn-vassal-close {
+    width: 40px;
+    height: 40px;
+  }
+
+  .cn-vassal-open {
+    margin-left: 4px;
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+}

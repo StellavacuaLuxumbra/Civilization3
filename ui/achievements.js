@@ -208,9 +208,15 @@
 
         var explored = 0;
         var disc = p.discovered;
-        if (disc && disc.length) {
-            for (var di = 0; di < disc.length; di++) {
-                if (disc[di]) explored++;
+        if (disc) {
+            if (disc._isCn3SparseSet) {
+                explored = disc.size || 0;
+            } else if (Array.isArray(disc) && disc.length) {
+                for (var di = 0; di < disc.length; di++) {
+                    if (disc[di]) explored++;
+                }
+            } else if (typeof disc === "object") {
+                explored = disc.size || 0;
             }
         }
 
