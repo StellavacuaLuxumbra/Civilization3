@@ -11,6 +11,8 @@
     if (window.__cn3_encounter_loaded) return;
     window.__cn3_encounter_loaded = true;
 
+    var T = window.cn3T || function (zh, en) { return zh; };
+
     var CONFIG = {
         orbLifetime: 20000,
         firstDelayMin: 45000,
@@ -22,19 +24,19 @@
 
     var ORB_TYPES = {
         common: {
-            id: "common", label: "奇点宝珠", name: "奇点宝珠",
-            title: "奇点宝珠：点击领取奖励",
-            prefix: "奇遇！", mult: 1, progress: 1, life: 20000, weight: 72
+            id: "common", label: T("奇点宝珠", "Singularity Orb"), name: T("奇点宝珠", "Singularity Orb"),
+            title: T("奇点宝珠：点击领取奖励", "Singularity Orb: click to claim reward"),
+            prefix: T("奇遇！", "Encounter! "), mult: 1, progress: 1, life: 20000, weight: 72
         },
         golden: {
-            id: "golden", label: "黄金宝珠", name: "黄金宝珠",
-            title: "黄金宝珠：点击领取双倍奖励",
-            prefix: "【黄金宝珠】奇遇！", mult: 2, progress: 2, life: 16000, weight: 20
+            id: "golden", label: T("黄金宝珠", "Golden Orb"), name: T("黄金宝珠", "Golden Orb"),
+            title: T("黄金宝珠：点击领取双倍奖励", "Golden Orb: click to claim double reward"),
+            prefix: T("【黄金宝珠】奇遇！", "[Golden Orb] Encounter! "), mult: 2, progress: 2, life: 16000, weight: 20
         },
         "void": {
-            id: "void", label: "深空宝珠", name: "深空宝珠",
-            title: "深空宝珠：点击领取三倍奖励",
-            prefix: "【深空宝珠】奇遇！", mult: 3, progress: 3, life: 14000, weight: 8
+            id: "void", label: T("深空宝珠", "Void Orb"), name: T("深空宝珠", "Void Orb"),
+            title: T("深空宝珠：点击领取三倍奖励", "Void Orb: click to claim triple reward"),
+            prefix: T("【深空宝珠】奇遇！", "[Void Orb] Encounter! "), mult: 3, progress: 3, life: 14000, weight: 8
         }
     };
     var ORB_ORDER = ["common", "golden", "void"];
@@ -127,7 +129,7 @@
         var mult = type.mult;
         var rank = 0;
         try { rank = ds.currentScienceRank(0) || 0; } catch (e) { rank = 0; }
-        var fail = { message: "奇遇消散了……", reward: "none", amount: 0, type: type.id, label: type.name };
+        var fail = { message: T("奇遇消散了……", "The encounter faded away..."), reward: "none", amount: 0, type: type.id, label: type.name };
         var roll = Math.random();
         try {
             if (roll < 0.35) {
@@ -137,15 +139,16 @@
                 var base = Math.max(120, Math.floor(max * 0.04));
                 var amt = Math.floor(base * mult);
                 cap.gold = Math.min((cap.gold || 0) + amt, max);
-                return { message: type.prefix + cap.name + " 获得 " + fmt(amt) + " 金币", reward: "gold", amount: amt, type: type.id, label: type.name };
+                var capName = window.cnItem ? window.cnItem(cap.name) : cap.name;
+                return { message: type.prefix + capName + T(" 获得 ", " gained ") + fmt(amt) + T(" 金币", " gold"), reward: "gold", amount: amt, type: type.id, label: type.name };
             } else if (roll < 0.55) {
                 var f = Math.floor((15 + rank * 8) * mult);
                 p.faith = (p.faith || 0) + f;
-                return { message: type.prefix + "获得 " + fmt(f) + " 信仰", reward: "faith", amount: f, type: type.id, label: type.name };
+                return { message: type.prefix + T("获得 ", "Gained ") + fmt(f) + T(" 信仰", " faith"), reward: "faith", amount: f, type: type.id, label: type.name };
             } else if (roll < 0.75) {
                 var c = Math.floor((15 + rank * 8) * mult);
                 p.culture = (p.culture || 0) + c;
-                return { message: type.prefix + "获得 " + fmt(c) + " 文化", reward: "culture", amount: c, type: type.id, label: type.name };
+                return { message: type.prefix + T("获得 ", "Gained ") + fmt(c) + T(" 文化", " culture"), reward: "culture", amount: c, type: type.id, label: type.name };
             } else if (roll < 0.94 && p.science_queue && p.science_queue.length) {
                 var sid = p.science_queue[0];
                 var def = ds.conf.sciences[sid];
@@ -153,11 +156,11 @@
                 var amt2 = Math.max(1, Math.floor(cost * 0.05 * mult));
                 if (!p.sciences[sid]) p.sciences[sid] = { progress: 0, done: false };
                 p.sciences[sid].progress += amt2;
-                return { message: type.prefix + "当前科技 +" + fmt(amt2) + " 进度", reward: "tech", amount: amt2, type: type.id, label: type.name };
+                return { message: type.prefix + T("当前科技 +", "Current research +") + fmt(amt2) + T(" 进度", " progress"), reward: "tech", amount: amt2, type: type.id, label: type.name };
             } else {
                 var prog = type.progress;
                 p.progress = (p.progress || 0) + prog;
-                return { message: type.prefix + "获得 " + prog + " 进度", reward: "progress", amount: prog, type: type.id, label: type.name };
+                return { message: type.prefix + T("获得 ", "Gained ") + prog + T(" 进度", " progress"), reward: "progress", amount: prog, type: type.id, label: type.name };
             }
         } catch (e) {
             return fail;

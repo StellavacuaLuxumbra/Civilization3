@@ -8,9 +8,18 @@
     "use strict";
     if (window.__cn3_ui_enhanced) return;
     window.__cn3_ui_enhanced = true;
+    var T = window.cn3T || function (zh, en) { return zh; };
+    var F = window.cn3Fmt || function (zh, en, p) { return zh; };
+    var IS_EN = !!(window.cn3IsEn && window.cn3IsEn());
 
     var EMBLEM_SRC = "assets/img/emblem.svg";
     var THEME_KEY = "cn3_theme";
+    var LANG_REDIRECT_KEY = "cn3_lang_redirect";
+    var pendingLangRedirect = null;
+    try {
+        pendingLangRedirect = sessionStorage.getItem(LANG_REDIRECT_KEY);
+        if (pendingLangRedirect) sessionStorage.removeItem(LANG_REDIRECT_KEY);
+    } catch (e) { pendingLangRedirect = null; }
 
     /* ---------- 亮色 / 暗色主题切换 ---------- */
     function getTheme() {
@@ -36,7 +45,7 @@
     function updateThemeUI() {
         var light = getTheme() === "light";
         var icon = light ? "fa-moon" : "fa-sun";
-        var tip = light ? "切换为暗色主题" : "切换为亮色主题";
+        var tip = light ? T("切换为暗色主题", "Switch to dark theme") : T("切换为亮色主题", "Switch to light theme");
 
         var topBtns = document.querySelectorAll("app-topbar .cn-theme-toggle");
         for (var i = 0; i < topBtns.length; i++) {
@@ -47,7 +56,7 @@
         var homeBtns = document.querySelectorAll("app-home .cn-theme-home");
         for (var h = 0; h < homeBtns.length; h++) {
             setBtnState(homeBtns[h], light ? "light" : "dark",
-                '<i class="fas ' + icon + '"></i><span>' + (light ? "暗色模式" : "亮色模式") + '</span>', tip);
+                '<i class="fas ' + icon + '"></i><span>' + (light ? T("暗色模式", "Dark mode") : T("亮色模式", "Light mode")) + '</span>', tip);
         }
 
         var choices = document.querySelectorAll(".cn-theme-choice");
@@ -88,6 +97,76 @@
         return b;
     }
 
+    /* ---------- 界面语言切换（简体中文 / English） ---------- */
+    var LANG_KEY = "cn3_lang";
+
+    function getLang() {
+        return IS_EN ? "en" : "zh";
+    }
+
+    function applyLang(lang, persist) {
+        lang = lang === "en" ? "en" : "zh";
+        if (!persist) {
+            updateLangUI();
+            return;
+        }
+        if (lang === getLang()) return;
+        try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* ignore */ }
+        try { sessionStorage.setItem(LANG_REDIRECT_KEY, location.hash || "#home"); } catch (e) { /* ignore */ }
+        /* 切换语言会重新载入页面，先触发一次游戏保存，避免丢失进度 */
+        try {
+            var btns = document.querySelectorAll("app-topbar button");
+            var saveBtn = null;
+            for (var i = 0; i < btns.length; i++) {
+                if (/保存|Save/i.test(btns[i].textContent || "") || /保存|Save/i.test(btns[i].title || "")) { saveBtn = btns[i]; break; }
+            }
+            if (saveBtn) saveBtn.click();
+        } catch (e) { /* ignore */ }
+        setTimeout(function () { location.reload(); }, 500);
+    }
+
+    function toggleLang() {
+        applyLang(getLang() === "en" ? "zh" : "en", true);
+    }
+
+    function langButtonTitle() {
+        return IS_EN ? "Switch interface language to Chinese" : "切换界面语言为英文";
+    }
+
+    function makeLangButton(extraClass) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "cn-lang-toggle" + (extraClass ? " " + extraClass : "");
+        b.setAttribute("data-cn-no-translate", "1");
+        b.addEventListener("click", toggleLang);
+        return b;
+    }
+
+    function updateLangUI() {
+        var lang = getLang();
+        var tip = langButtonTitle();
+        var topBtns = document.querySelectorAll("app-topbar .cn-lang-toggle");
+        for (var i = 0; i < topBtns.length; i++) {
+            setBtnState(topBtns[i], lang, '<span>' + (lang === "en" ? "中文" : "EN") + '</span>', tip);
+        }
+        var homeBtns = document.querySelectorAll("app-home .cn-lang-home");
+        for (var h = 0; h < homeBtns.length; h++) {
+            setBtnState(homeBtns[h], lang, '<i class="fas fa-language"></i><span>' + (lang === "en" ? "中文" : "English") + '</span>', tip);
+        }
+        var choices = document.querySelectorAll(".cn-lang-choice");
+        for (var c = 0; c < choices.length; c++) {
+            var active = choices[c].getAttribute("data-cn-lang-set") === lang;
+            if (choices[c].classList.contains("active") !== active) choices[c].classList.toggle("active", active);
+            choices[c].setAttribute("aria-pressed", active ? "true" : "false");
+        }
+    }
+
+    window.__cn3_language = {
+        get: getLang,
+        set: function (lang) { applyLang(lang, true); },
+        toggle: toggleLang
+    };
+
     /* 初始化时同步 <html> 上的主题属性（index.html 的内联脚本会提前设置，避免闪烁） */
     document.documentElement.setAttribute("data-cn-theme", getTheme());
     window.addEventListener("storage", function (e) {
@@ -101,23 +180,23 @@
 
     /* 侧栏菜单图标 + 英文名：按翻译后的中文标签匹配 */
     var NAV_RULES = [
-        [/帝国/, "fa-crown", "Empire"],
-        [/^城市$/, "fa-city", "City"],
-        [/^科学$/, "fa-flask", "Science"],
-        [/社会政策|政策/, "fa-scroll", "Social Policies"],
-        [/^世界$/, "fa-globe-asia", "World"],
-        [/进攻/, "fa-bolt", "Attacks & Transfers"],
-        [/战斗报告|报告/, "fa-file-alt", "Battle Reports"],
-        [/模拟器/, "fa-calculator", "Battle Simulator"],
-        [/^通知$/, "fa-bell", "Notifications"],
-        [/^外交$/, "fa-handshake", "Diplomacy"],
-        [/^(力量|神力)$/, "fa-magic", "Powers"],
-        [/每日/, "fa-gift", "Daily Bonus"],
-        [/^神祇$/, "fa-ankh", "Deities"],
-        [/^帮助$/, "fa-question-circle", "Help"],
-        [/^选项$/, "fa-sliders-h", "Options"],
-        [/赞助|鸣谢/, "fa-heart", "About & Credits"],
-        [/最小化/, "fa-angle-double-left", "Minimize"]
+        [/帝国|^Empire/, "fa-crown", "Empire"],
+        [/^城市$|^City$/, "fa-city", "City"],
+        [/^科学$|^Science$/, "fa-flask", "Science"],
+        [/社会政策|政策|Social Policies|^Policies$/, "fa-scroll", "Social Policies"],
+        [/^世界$|^World$/, "fa-globe-asia", "World"],
+        [/进攻|^Attacks/, "fa-bolt", "Attacks & Transfers"],
+        [/战斗报告|报告|Battle Reports|^Reports$/, "fa-file-alt", "Battle Reports"],
+        [/模拟器|Simulator/, "fa-calculator", "Battle Simulator"],
+        [/^通知$|^Notifications$/, "fa-bell", "Notifications"],
+        [/^外交$|^Diplomacy$/, "fa-handshake", "Diplomacy"],
+        [/^(力量|神力)$|^Powers$/, "fa-magic", "Powers"],
+        [/每日|Daily/, "fa-gift", "Daily Bonus"],
+        [/^神祇$|^Deity$|^Deities$/, "fa-ankh", "Deities"],
+        [/^帮助$|^Help$/, "fa-question-circle", "Help"],
+        [/^选项$|^Options$/, "fa-sliders-h", "Options"],
+        [/赞助|鸣谢|About & Credits|^Support$/, "fa-heart", "About & Credits"],
+        [/最小化|^Minimize$/, "fa-angle-double-left", "Minimize"]
     ];
 
     function navRuleFor(label) {
@@ -139,28 +218,28 @@
 
     /* 折叠侧栏的英文 title → [中文提示, 图标]（与展开态保持一致） */
     var MIN_NAV = {
-        "empire": ["帝国", "fa-crown"],
-        "city": ["城市", "fa-city"],
-        "science": ["科学", "fa-flask"],
-        "policies": ["社会政策", "fa-scroll"],
-        "social policies": ["社会政策", "fa-scroll"],
-        "world": ["世界", "fa-globe-asia"],
-        "attacks": ["进攻与运输", "fa-bolt"],
-        "attacks & transfers": ["进攻与运输", "fa-bolt"],
-        "reports": ["战斗报告", "fa-file-alt"],
-        "battle reports": ["战斗报告", "fa-file-alt"],
-        "simulator": ["战斗模拟器", "fa-calculator"],
-        "battle simulator": ["战斗模拟器", "fa-calculator"],
-        "notifications": ["通知", "fa-bell"],
-        "diplomacy": ["外交", "fa-handshake"],
-        "powers": ["神力", "fa-magic"],
-        "daily": ["每日奖励", "fa-gift"],
-        "deity": ["神祇", "fa-ankh"],
-        "help": ["帮助", "fa-question-circle"],
-        "options": ["选项", "fa-sliders-h"],
-        "support": ["关于与鸣谢", "fa-heart"],
-        "support & credits": ["关于与鸣谢", "fa-heart"],
-        "expand": ["展开侧栏", "fa-angle-double-right"]
+        "empire": [T("帝国", "Empire"), "fa-crown"],
+        "city": [T("城市", "City"), "fa-city"],
+        "science": [T("科学", "Science"), "fa-flask"],
+        "policies": [T("社会政策", "Social Policies"), "fa-scroll"],
+        "social policies": [T("社会政策", "Social Policies"), "fa-scroll"],
+        "world": [T("世界", "World"), "fa-globe-asia"],
+        "attacks": [T("进攻与运输", "Attacks & Transfers"), "fa-bolt"],
+        "attacks & transfers": [T("进攻与运输", "Attacks & Transfers"), "fa-bolt"],
+        "reports": [T("战斗报告", "Battle Reports"), "fa-file-alt"],
+        "battle reports": [T("战斗报告", "Battle Reports"), "fa-file-alt"],
+        "simulator": [T("战斗模拟器", "Battle Simulator"), "fa-calculator"],
+        "battle simulator": [T("战斗模拟器", "Battle Simulator"), "fa-calculator"],
+        "notifications": [T("通知", "Notifications"), "fa-bell"],
+        "diplomacy": [T("外交", "Diplomacy"), "fa-handshake"],
+        "powers": [T("神力", "Powers"), "fa-magic"],
+        "daily": [T("每日奖励", "Daily Bonus"), "fa-gift"],
+        "deity": [T("神祇", "Deities"), "fa-ankh"],
+        "help": [T("帮助", "Help"), "fa-question-circle"],
+        "options": [T("选项", "Options"), "fa-sliders-h"],
+        "support": [T("关于与鸣谢", "About & Credits"), "fa-heart"],
+        "support & credits": [T("关于与鸣谢", "About & Credits"), "fa-heart"],
+        "expand": [T("展开侧栏", "Expand sidebar"), "fa-angle-double-right"]
     };
 
     /* 标签页中文 → 英文（未列出的尝试用反向词典匹配） */
@@ -215,21 +294,32 @@
             var brand = document.createElement("a");
             brand.className = "cn-brand";
             brand.href = "#game/city";
-            brand.title = "文明III · 返回城市";
-            brand.setAttribute("aria-label", "文明III 首页");
-            brand.innerHTML = '<img src="' + EMBLEM_SRC + '" alt=""><span class="cn-brand-name">文明<span>III</span></span>';
+            brand.title = T("文明III · 返回城市", "Civilization III · Back to City");
+            brand.setAttribute("aria-label", T("文明III 首页", "Civilization III Home"));
+            brand.innerHTML = '<img src="' + EMBLEM_SRC + T('" alt=""><span class="cn-brand-name">文明<span>III</span></span>', "\" alt=\"\"><span class=\"cn-brand-name\">Civilization <span>III</span></span>");
             nav.insertBefore(brand, nav.firstChild);
         }
-        if (!nav.querySelector(".cn-theme-toggle")) {
-            var ml = nav.querySelector(":scope > .ml-auto");
-            if (ml) {
+        var ml = nav.querySelector(":scope > .ml-auto");
+        if (ml) {
+            if (!ml.querySelector(".cn-theme-toggle")) {
                 var btn = makeThemeButton("");
                 var saveGroup = ml.querySelector(".btn-group");
                 if (saveGroup) ml.insertBefore(btn, saveGroup);
                 else ml.insertBefore(btn, ml.firstChild);
             }
+            if (!ml.querySelector(".cn-lang-toggle")) {
+                var langBtn = makeLangButton("");
+                var themeBtn = ml.querySelector(".cn-theme-toggle");
+                if (themeBtn) ml.insertBefore(langBtn, themeBtn);
+                else {
+                    var sg = ml.querySelector(".btn-group");
+                    if (sg) ml.insertBefore(langBtn, sg);
+                    else ml.insertBefore(langBtn, ml.firstChild);
+                }
+            }
         }
         updateThemeUI();
+        updateLangUI();
     }
 
     /* ---------- 首页：徽记 / 中英副标题 / 标语 / 双语亮点标签 ---------- */
@@ -239,7 +329,11 @@
         if (!home.querySelector(":scope > .cn-theme-home")) {
             home.appendChild(makeThemeButton("cn-theme-home"));
         }
+        if (!home.querySelector(":scope > .cn-lang-home")) {
+            home.appendChild(makeLangButton("cn-lang-home"));
+        }
         updateThemeUI();
+        updateLangUI();
         var host = home.querySelector(":scope > div:not(.position-absolute)") || home.firstElementChild;
         if (!host) return;
 
@@ -247,19 +341,23 @@
             var brand = document.createElement("div");
             brand.className = "cn-home-brand";
             brand.innerHTML =
-                '<img src="' + EMBLEM_SRC + '" alt="文明III 徽记">' +
-                '<div class="cn-home-brand-sub"><span class="cn-home-rule"></span><span class="cn-home-brand-en" data-cn-no-translate="1">CIVIDLIZATION III</span><span class="cn-home-rule"></span></div>';
+                '<img src="' + EMBLEM_SRC + T('" alt="文明III 徽记">', "\" alt=\"Civilization III emblem\"") +
+                '<div class="cn-home-brand-sub"><span class="cn-home-rule"></span><span class="cn-home-brand-en" data-cn-no-translate="1">' +
+                T("CIVIDLIZATION III", "ENHANCED EDITION") +
+                '</span><span class="cn-home-rule"></span></div>';
             host.insertBefore(brand, host.firstChild);
         }
 
         var h1 = host.querySelector("h1");
         if (!h1) return;
 
-        /* 副标题下方补充英文原名：奇点远征更新 / Singularity Odyssey Update */
+        /* 副标题下方补充英文原名：奇点远征更新 / Singularity Odyssey Update（仅中文模式） */
         var sub = h1.querySelector(":scope > div");
         if (sub) {
             var subEn = sub.querySelector(".cn-home-sub-en");
-            if (!subEn) {
+            if (IS_EN) {
+                if (subEn && subEn.parentNode) subEn.parentNode.removeChild(subEn);
+            } else if (!subEn) {
                 subEn = markNoTranslate(document.createElement("span"));
                 subEn.className = "cn-home-sub-en";
                 subEn.setAttribute("data-cn-no-translate", "1");
@@ -275,7 +373,7 @@
         if (!tagline) {
             tagline = document.createElement("p");
             tagline.className = "cn-home-tagline";
-            tagline.textContent = "跨越文明兴衰，迎战虚空彼岸的异星据点";
+            tagline.textContent = T("跨越文明兴衰，迎战虚空彼岸的异星据点", "Cross the rise and fall of civilizations and face the alien strongholds beyond the void");
             h1.insertAdjacentElement("afterend", tagline);
         }
 
@@ -283,21 +381,21 @@
             var tags = document.createElement("div");
             tags.className = "cn-home-tags";
             var items = [
-                ["v3.7.0", "", "cn-home-tag cn-home-tag-ver"],
-                ["战术指挥", "Tactical Command", "cn-home-tag"],
-                ["军校", "Officer Academy", "cn-home-tag"],
-                ["无尽轮回", "Endless", "cn-home-tag"],
-                ["轮回节点", "Rebirth Node", "cn-home-tag"],
-                ["明暗主题", "Light & Dark", "cn-home-tag"],
-                ["帝国成就", "Achievements", "cn-home-tag"],
-                ["奇遇宝珠", "Encounter Orb", "cn-home-tag"],
-                ["91×91 大地图", "Expanded Map", "cn-home-tag"]
+                ["v3.8.0", "", "cn-home-tag cn-home-tag-ver"],
+                [T("战术指挥", "Tactical Command"), "Tactical Command", "cn-home-tag"],
+                [T("军校", "Officer Academy"), "Officer Academy", "cn-home-tag"],
+                [T("无尽轮回", "Endless"), "Endless", "cn-home-tag"],
+                [T("轮回节点", "Rebirth Node"), "Rebirth Node", "cn-home-tag"],
+                [T("明暗主题", "Light & Dark"), "Light & Dark", "cn-home-tag"],
+                [T("帝国成就", "Achievements"), "Achievements", "cn-home-tag"],
+                [T("奇遇宝珠", "Encounter Orb"), "Encounter Orb", "cn-home-tag"],
+                [T("91×91 大地图", "91×91 World Map"), "Expanded Map", "cn-home-tag"]
             ];
             for (var i = 0; i < items.length; i++) {
                 var chip = document.createElement("span");
                 chip.className = items[i][2];
                 chip.appendChild(document.createTextNode(items[i][0]));
-                if (items[i][1]) {
+                if (items[i][1] && !IS_EN) {
                     var small = markNoTranslate(document.createElement("small"));
                     small.textContent = items[i][1];
                     chip.appendChild(small);
@@ -307,8 +405,8 @@
             tagline.insertAdjacentElement("afterend", tags);
         }
 
-        /* 选择文明界面：标题补充英文 */
-        var titles = host.querySelectorAll("b, h2, h3, h4");
+        /* 选择文明界面：标题补充英文（仅中文模式） */
+        var titles = IS_EN ? [] : host.querySelectorAll("b, h2, h3, h4");
         for (var ti = 0; ti < titles.length; ti++) {
             var tel = titles[ti];
             if (tel.closest(".cn-home-tags, .cn-home-brand")) continue;
@@ -324,6 +422,7 @@
 
     /* ---------- 侧栏导航图标 + 中英双语标签 ---------- */
     function ensureNavLabel(li) {
+        if (IS_EN) return;
         if (li.closest(".list-group-min")) return;
         var wrap = li.querySelector(".cn-nav-text");
         if (wrap) return;
@@ -371,7 +470,7 @@
                 var meta = MIN_NAV[key];
                 if (!meta) continue;
                 li.dataset.cnIcon = "1";
-                var enMini = enForLabel(meta[0]);
+                var enMini = IS_EN ? "" : enForLabel(meta[0]);
                 li.title = meta[0] + (enMini ? " · " + enMini : "");
                 li.setAttribute("aria-label", li.title);
                 var icons = li.querySelectorAll("i.fas");
@@ -447,6 +546,7 @@
     }
 
     function enhanceBilingualHeadings() {
+        if (IS_EN) return;
         var roots = document.querySelectorAll(
             "app-empire, app-policies, app-reports, app-attacks, app-simulator, app-diplomacy, app-powers, " +
             "app-deity, app-daily, app-notifications, app-help, app-support, app-options, app-citycontainer, .modal-content"
@@ -479,6 +579,7 @@
 
     /* ---------- 标签页双语：中文 + 小号英文 ---------- */
     function enhanceTabs() {
+        if (IS_EN) return;
         var links = document.querySelectorAll(".nav-tabs .nav-link, .nav-pills .nav-link");
         for (var i = 0; i < links.length; i++) {
             var a = links[i];
@@ -501,9 +602,9 @@
 
     /* ---------- 表单占位符中文化 ---------- */
     function enhanceInputs() {
-        var inputs = document.querySelectorAll('input[placeholder="Name"]');
+        var inputs = document.querySelectorAll('input[placeholder="Name"], input[placeholder="名称"], input[placeholder="请输入名称（Name）"], input[placeholder="Enter a name (Name)"]');
         for (var i = 0; i < inputs.length; i++) {
-            inputs[i].placeholder = "请输入名称（Name）";
+            inputs[i].placeholder = T("请输入名称（Name）", "Enter a name (Name)");
         }
     }
 
@@ -527,48 +628,56 @@
         mask.className = "cn-changelog-mask";
         mask.setAttribute("data-cn-no-translate", "1");
         mask.innerHTML =
-            '<div class="cn-changelog-card" role="dialog" aria-modal="true" aria-label="更新日志">' +
-            '<div class="cn-changelog-head"><div><h3>更新日志 <span>Changelog</span></h3><p>文明III 本地增强版</p></div>' +
-            '<button type="button" class="cn-changelog-close" aria-label="关闭">×</button></div>' +
+            T('<div class="cn-changelog-card" role="dialog" aria-modal="true" aria-label="更新日志">', "<div class=\"cn-changelog-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Changelog\">") +
+            T('<div class="cn-changelog-head"><div><h3>更新日志 <span>Changelog</span></h3><p>文明III 本地增强版</p></div>', "<div class=\"cn-changelog-head\"><div><h3>Changelog <span>Changelog</span></h3><p>Civilization III Enhanced Edition</p></div>") +
+            T('<button type="button" class="cn-changelog-close" aria-label="关闭">×</button></div>', "<button type=\"button\" class=\"cn-changelog-close\" aria-label=\"Close\">×</button></div>") +
             '<div class="cn-changelog-body">' +
-            '<h4>v3.7.0 <small>新建筑「军校」 · 军官团加成</small></h4><ul>' +
-            '<li><b>新增建筑「军校 / Officer Academy」：</b>由「战术学」解锁，需要市政厅、兵营与训练中心。招募速度 +25%，本城城防 +25%；AI 会正常建造，轮回节点达到 8 级时也会随时代自动建成。</li>' +
-            '<li><b>战术战斗加成：</b>拥有任意军校的一方，在战术战斗中初始士气 +8，且敌方【斩首指挥】需要额外 1 回合才能击杀己方总督（3 回合，仍会被【固守】击退进度）。手动指挥与自动结算均生效，战前部署与战斗界面会显示军校加持标记；与现有「军事学院」的招募加成可叠加。</li>' +
+            T('<h4>v3.8.0 <small>完整汉化 · 中英文切换</small></h4><ul>' +
+                '<li><b>完整汉化：</b>补全帮助页面（含改良设施 / 地形 / 宗教 / 战争 / 外交 / 金币等章节）、建造与科技说明、动态消息、按钮与悬浮提示等遗漏文本；新增 title / placeholder / aria-label 属性翻译，界面与提示基本不再夹杂英文。</li>' +
+                '<li><b>中英文切换：</b>选项页新增「界面语言」卡片，首页右上角与游戏顶栏也提供快捷切换（默认简体中文）。支持 <b>简体中文</b> 与 <b>English</b>：英文模式保留游戏原版英文，并同步切换战术指挥、战报复盘、成就、奇遇、模拟器、选项卡片与更新日志等全部自定义界面；切换前自动保存进度，语言偏好保存在 localStorage（cn3_lang）。</li>' +
+                '</ul>',
+                '<h4>v3.8.0 <small>Full Localization · Chinese/English Switch</small></h4><ul>' +
+                '<li><b>Full Chinese localization:</b> filled missing translations across Help (improvements / terrain / religion / war / diplomacy / gold sections), building and tech descriptions, dynamic messages, buttons and tooltips; added title / placeholder / aria-label attribute translation so the interface is no longer mixed with English.</li>' +
+                '<li><b>Chinese / English switch:</b> Options adds an Interface Language card, with quick toggles at the home corner and in the topbar (Simplified Chinese by default). Supports <b>Chinese</b> and <b>English</b>: English mode keeps the original game text and also translates all custom UI including Tactical Command, Tactical Debrief, Achievements, Encounters, Simulator panel, Options cards and Changelog. Progress is saved before reload; preference is stored in localStorage (cn3_lang).</li>' +
+                '</ul>') +
+            T('<h4>v3.7.0 <small>新建筑「军校」 · 军官团加成</small></h4><ul>', "<h4>v3.7.0 <small>New Building \"Officer Academy\" · Officer Corps Bonuses</small></h4><ul>") +
+            T('<li><b>新增建筑「军校 / Officer Academy」：</b>由「战术学」解锁，需要市政厅、兵营与训练中心。招募速度 +25%，本城城防 +25%；AI 会正常建造，轮回节点达到 8 级时也会随时代自动建成。</li>', "<li><b>New building \"Officer Academy\":</b> unlocked by Tactics; requires Town Hall, Barracks and Training Center. +25% recruitment speed, +25% city defense; AI builds it normally and Rebirth Node 8 grants it automatically with the era's buildings.</li>") +
+            T('<li><b>战术战斗加成：</b>拥有任意军校的一方，在战术战斗中初始士气 +8，且敌方【斩首指挥】需要额外 1 回合才能击杀己方总督（3 回合，仍会被【固守】击退进度）。手动指挥与自动结算均生效，战前部署与战斗界面会显示军校加持标记；与现有「军事学院」的招募加成可叠加。</li>', "<li><b>Tactical bonuses:</b> a side that owns any Officer Academy starts tactical battles with +8 morale, and enemy Decapitation Strike needs 1 extra round to kill its governor (3 rounds; still hindered by Hold). Applies to manual and auto battles; deployment and battle screens show an Academy badge; stacks with Military Academy's recruitment bonus.</li>") +
             '</ul>' +
-            '<h4>v3.6.0 <small>战术指挥 · 回合制战斗重做</small></h4><ul>' +
-            '<li><b>手动指挥回合制战斗：</b>选项页新增「战斗指挥」开关（默认手动指挥）。手动模式下，你主动进攻敌城的部队抵达时会暂停游戏并进入战术指挥界面：战前选择阵型、查看敌我兵力与工事，随后每回合选择战术指令与优先目标，并可随时自动委任或撤退；防御战、AI 混战与战斗模拟器仍由同一战术引擎自动结算。</li>' +
-            '<li><b>策略与克制：</b>三种阵型（方圆 / 锋矢 / 雁行）× 六种战术（猛攻 / 固守 / 齐射 / 包抄 / 攻城 / 预备队）× 四种优先目标（均衡 / 压制远程 / 反制骑兵 / 斩首指挥）。新增士气系统与崩溃溃退、逐层攻城与城防减伤、兵种分工（步兵 / 骑兵 / 远程 / 攻城）与克制、多兵种协同 +8%、预备队每战一次强化。</li>' +
-            '<li><b>总督与情报：</b>总督提供士气与指挥加成；连续两回合【斩首指挥】（且敌方未【固守】）可击杀总督，进攻方总督阵亡将无法占领城市，【固守】可阻挠斩首进度。战斗界面显示敌军动向推测与军师建议，战报记录回合数、双方损失、摧毁工事与总督结果。</li>' +
+            T('<h4>v3.6.0 <small>战术指挥 · 回合制战斗重做</small></h4><ul>', "<h4>v3.6.0 <small>Tactical Command · Turn-Based Combat Rework</small></h4><ul>") +
+            T('<li><b>手动指挥回合制战斗：</b>选项页新增「战斗指挥」开关（默认手动指挥）。手动模式下，你主动进攻敌城的部队抵达时会暂停游戏并进入战术指挥界面：战前选择阵型、查看敌我兵力与工事，随后每回合选择战术指令与优先目标，并可随时自动委任或撤退；防御战、AI 混战与战斗模拟器仍由同一战术引擎自动结算。</li>', "<li><b>Manual turn-based combat:</b> Options adds a Battle Command switch (manual by default). In manual mode, your attacks on enemy cities pause the game and open Tactical Command: choose a formation and inspect forces and fortifications, then pick tactics and priority targets each round; auto-resolve or retreat at any time. Defense, AI battles and the simulator still resolve automatically with the same tactical engine.</li>") +
+            T('<li><b>策略与克制：</b>三种阵型（方圆 / 锋矢 / 雁行）× 六种战术（猛攻 / 固守 / 齐射 / 包抄 / 攻城 / 预备队）× 四种优先目标（均衡 / 压制远程 / 反制骑兵 / 斩首指挥）。新增士气系统与崩溃溃退、逐层攻城与城防减伤、兵种分工（步兵 / 骑兵 / 远程 / 攻城）与克制、多兵种协同 +8%、预备队每战一次强化。</li>', "<li><b>Strategy & counters:</b> 3 formations (Square / Arrowhead / Echelon) × 6 tactics (Assault / Hold / Volley / Flank / Siege / Reserves) × 4 priorities (Balanced / Suppress Ranged / Counter Cavalry / Decapitation Strike). Adds morale and routs, layered sieges and city damage reduction, unit roles and counters, +8% combined arms, and once-per-battle Reserves.</li>") +
+            T('<li><b>总督与情报：</b>总督提供士气与指挥加成；连续两回合【斩首指挥】（且敌方未【固守】）可击杀总督，进攻方总督阵亡将无法占领城市，【固守】可阻挠斩首进度。战斗界面显示敌军动向推测与军师建议，战报记录回合数、双方损失、摧毁工事与总督结果。</li>', "<li><b>Governors & intel:</b> governors grant morale and command bonuses; two consecutive Decapitation Strike rounds (unless the enemy Holds) kill a governor, and a dead attacking governor prevents city capture; Hold hinders progress. The battle UI shows estimated enemy intent and advisor tips; reports record rounds, losses, destroyed forts and governor outcomes.</li>") +
             '</ul>' +
-            '<h4>v3.5.0 <small>无尽轮回 · 动态转生节点 · 存档瘦身</small></h4><ul>' +
-            '<li><b>无尽轮回难度：</b>新增第五档难度「无尽轮回 / Endless」——AI 与蛮族持续进攻、无视时代限制，AI 产能与招募大幅提升，敌方强度随轮回节点与转生次数持续增长，外星据点更多更强，亡国概率大幅提升。</li>' +
-            '<li><b>动态转生节点：</b>转生不再回到史前时代——根据历史最高科技、进度与转生次数计算动态节点；下一世你与所有文明一起从该节点开局，同步继承对应科技、建筑、人口、金币与军队，并点亮更大范围地图。选项页新增「轮回节点」信息卡，转生选文明弹窗显示下一世节点。</li>' +
-            '<li><b>存档瘦身：</b>重写存档结构——探索地块使用区间压缩，地图 / 遗迹 / 建筑 / 城市 / 玩家默认字段紧凑编码，新存档采用 gzip + Base64 格式（cn3z1），避免旧 AES 加密导致的体积膨胀；旧版存档仍可无缝读取，导出 / 导入同样兼容。</li>' +
+            T('<h4>v3.5.0 <small>无尽轮回 · 动态转生节点 · 存档瘦身</small></h4><ul>', "<h4>v3.5.0 <small>Endless · Dynamic Rebirth Nodes · Save Slimming</small></h4><ul>") +
+            T('<li><b>无尽轮回难度：</b>新增第五档难度「无尽轮回 / Endless」——AI 与蛮族持续进攻、无视时代限制，AI 产能与招募大幅提升，敌方强度随轮回节点与转生次数持续增长，外星据点更多更强，亡国概率大幅提升。</li>', "<li><b>Endless difficulty:</b> new 5th difficulty \"Endless\" — AI and barbarians attack constantly, ignoring era limits; AI production and recruitment are greatly boosted; enemy strength scales with node and rebirth count; alien strongholds are more numerous and stronger, and collapse is much more likely.</li>") +
+            T('<li><b>动态转生节点：</b>转生不再回到史前时代——根据历史最高科技、进度与转生次数计算动态节点；下一世你与所有文明一起从该节点开局，同步继承对应科技、建筑、人口、金币与军队，并点亮更大范围地图。选项页新增「轮回节点」信息卡，转生选文明弹窗显示下一世节点。</li>', "<li><b>Dynamic rebirth nodes:</b> rebirth no longer returns to prehistory — the next node is computed from best science, progress and rebirth count; you and every civilization start from that node, inheriting matching sciences, buildings, population, gold and troops, and revealing a larger area. Options adds a Rebirth Node card; the rebirth civilization picker previews the next node.</li>") +
+            T('<li><b>存档瘦身：</b>重写存档结构——探索地块使用区间压缩，地图 / 遗迹 / 建筑 / 城市 / 玩家默认字段紧凑编码，新存档采用 gzip + Base64 格式（cn3z1），避免旧 AES 加密导致的体积膨胀；旧版存档仍可无缝读取，导出 / 导入同样兼容。</li>', "<li><b>Save slimming:</b> reworked save format — explored tiles use RLE, map/relics/buildings/cities/player defaults are compactly encoded, and new saves use gzip + Base64 (cn3z1) instead of bloated legacy AES; old saves still load seamlessly and export/import remain compatible.</li>") +
             '</ul>' +
-            '<h4>v3.4.0 <small>亮暗双主题 · 世界地图修复</small></h4><ul>' +
-            '<li><b>亮色 / 暗色主题：</b>新增“晨曦羊皮纸”亮色主题与“帝国金辉”暗色主题；首页右上角、顶栏及「选项」页均可一键切换，主题偏好保存在本机并在下次打开时自动恢复（首屏加载壳同步适配，无闪屏）。</li>' +
-            '<li><b>世界地图修复：</b>修复新开局或未探索存档打开世界地图时只显示空白的问题——自动点亮首都周边 5×5 区域，首次打开自动居中到首都；带坐标的地图跳转定位更精确。</li>' +
-            '<li><b>界面适配：</b>顶栏、侧栏、首页、城市、科技树、世界地图、政策、模拟器、成就 / 更新日志弹窗、提示与表单全面适配亮色主题。</li>' +
+            T('<h4>v3.4.0 <small>亮暗双主题 · 世界地图修复</small></h4><ul>', "<h4>v3.4.0 <small>Light/Dark Themes · World Map Fixes</small></h4><ul>") +
+            T('<li><b>亮色 / 暗色主题：</b>新增“晨曦羊皮纸”亮色主题与“帝国金辉”暗色主题；首页右上角、顶栏及「选项」页均可一键切换，主题偏好保存在本机并在下次打开时自动恢复（首屏加载壳同步适配，无闪屏）。</li>', "<li><b>Light / Dark themes:</b> adds the \"Morning Parchment\" light theme and \"Imperial Dawn\" dark theme; switch from the home corner, topbar or Options. Preference is saved locally and restored on next visit (boot shell matches to avoid flashes).</li>") +
+            T('<li><b>世界地图修复：</b>修复新开局或未探索存档打开世界地图时只显示空白的问题——自动点亮首都周边 5×5 区域，首次打开自动居中到首都；带坐标的地图跳转定位更精确。</li>', "<li><b>World map fixes:</b> fixes blank world maps on new games or saves with no exploration — reveals a 5×5 area around the capital and centers on it on first open; coordinate links are more accurate.</li>") +
+            T('<li><b>界面适配：</b>顶栏、侧栏、首页、城市、科技树、世界地图、政策、模拟器、成就 / 更新日志弹窗、提示与表单全面适配亮色主题。</li>', "<li><b>UI themes:</b> topbar, sidebar, home, city, tech tree, world map, policies, simulator, achievements / changelog modals, toasts and forms fully support the light theme.</li>") +
             '</ul>' +
-            '<h4>v3.3.0 <small>帝国成就 · 稀有宝珠 · 窄屏城市页</small></h4><ul>' +
-            '<li><b>帝国成就系统：</b>新增 26 项成就，涵盖发展、科技、文明、军事、探索与奇遇；侧栏新增「成就」入口与解锁进度，游戏过程中自动检测并弹出勋章提示，成就面板支持分类筛选与进度条。</li>' +
-            '<li><b>奇遇宝珠升级：</b>除普通奇点宝珠外，新增 <b>黄金宝珠</b>（双倍奖励）与 <b>深空宝珠</b>（三倍奖励），拥有独立配色、标签与倒计时；收集宝珠可解锁对应成就。</li>' +
-            '<li><b>城市页窄屏优化：</b>缩窄窗口时部队 / 建筑面板更高、更易滚动，列表可见条目更多。</li>' +
+            T('<h4>v3.3.0 <small>帝国成就 · 稀有宝珠 · 窄屏城市页</small></h4><ul>', "<h4>v3.3.0 <small>Empire Achievements · Rare Orbs · Narrow City Page</small></h4><ul>") +
+            T('<li><b>帝国成就系统：</b>新增 26 项成就，涵盖发展、科技、文明、军事、探索与奇遇；侧栏新增「成就」入口与解锁进度，游戏过程中自动检测并弹出勋章提示，成就面板支持分类筛选与进度条。</li>', "<li><b>Achievements:</b> 26 achievements across growth, science, culture, military, exploration and mystery; sidebar entry with progress, automatic detection and medal toasts; the panel supports category filters and progress bars.</li>") +
+            T('<li><b>奇遇宝珠升级：</b>除普通奇点宝珠外，新增 <b>黄金宝珠</b>（双倍奖励）与 <b>深空宝珠</b>（三倍奖励），拥有独立配色、标签与倒计时；收集宝珠可解锁对应成就。</li>', "<li><b>Encounter Orb upgrade:</b> besides the common Singularity Orb, adds Golden Orb (×2 reward) and Void Orb (×3 reward) with unique colors, labels and timers; collecting orbs unlocks achievements.</li>") +
+            T('<li><b>城市页窄屏优化：</b>缩窄窗口时部队 / 建筑面板更高、更易滚动，列表可见条目更多。</li>', "<li><b>City page on narrow screens:</b> troop and building panels grow taller and scroll more easily, showing more entries.</li>") +
             '</ul>' +
-            '<h4>v3.2.2 <small>悬浮详情修复 · 世界全图缩放</small></h4><ul>' +
-            '<li><b>详情浮窗修复：</b>部队 / 建筑等悬浮详情改为挂载到 body，不再被面板的滚动与裁剪区域挡住；其余弹窗类提示同步修复。</li>' +
-            '<li><b>世界地图全图浏览：</b>最小缩放由 4× 降至 0.5×，缩小时自动切换为势力色圆点总览并高亮首都，可一屏看完全部 91×91 地图。</li>' +
+            T('<h4>v3.2.2 <small>悬浮详情修复 · 世界全图缩放</small></h4><ul>', "<h4>v3.2.2 <small>Popover Fixes · World Overview</small></h4><ul>") +
+            T('<li><b>详情浮窗修复：</b>部队 / 建筑等悬浮详情改为挂载到 body，不再被面板的滚动与裁剪区域挡住；其余弹窗类提示同步修复。</li>', "<li><b>Popover fixes:</b> troop/building hover details mount to body so panel scrolling and clipping no longer hide them; other modal hints fixed too.</li>") +
+            T('<li><b>世界地图全图浏览：</b>最小缩放由 4× 降至 0.5×，缩小时自动切换为势力色圆点总览并高亮首都，可一屏看完全部 91×91 地图。</li>', "<li><b>World map overview:</b> minimum zoom lowered from 4× to 0.5×; low zoom switches to a colored strategic dot overview with a highlighted capital, showing the entire 91×91 map at once.</li>") +
             '</ul>' +
-            '<h4>v3.2.1 <small>中文母语化 · 战斗改进 · 失效功能清理</small></h4><ul>' +
-            '<li><b>中文母语化：</b>重写旧版机翻文本，统一“蛮族 / 金币 / 产能 / 神力 / 地块改良”等术语；界面标题、侧栏导航、标签页与首页标签均改为中英双语标注。</li>' +
-            '<li><b>战斗系统：</b>修复攻城阶段全军误判与远程伤亡重复结算问题；攻城器械按火力逐层摧毁城墙 → 城堡 → 要塞并即时削弱城防；新增长矛克骑兵、骑兵突袭远程/攻城、多兵种协同加成；战斗模拟器新增一键填兵、交换、清空、实时汇总与克制说明。</li>' +
-            '<li><b>移除失效功能：</b>移除无法使用的 Kreds 赞助按钮、过期的外部更新日志链接、无效的深色主题开关与未加载的 Kongregate 脚本。</li>' +
+            T('<h4>v3.2.1 <small>中文母语化 · 战斗改进 · 失效功能清理</small></h4><ul>', "<h4>v3.2.1 <small>Chinese Localization · Combat Fixes · Cleanup</small></h4><ul>") +
+            T('<li><b>中文母语化：</b>重写旧版机翻文本，统一“蛮族 / 金币 / 产能 / 神力 / 地块改良”等术语；界面标题、侧栏导航、标签页与首页标签均改为中英双语标注。</li>', "<li><b>Chinese localization:</b> rewrote machine-translated text and unified terms (Barbarians / Gold / Production / Powers / Improvements); headings, sidebar, tabs and home tags show bilingual labels.</li>") +
+            T('<li><b>战斗系统：</b>修复攻城阶段全军误判与远程伤亡重复结算问题；攻城器械按火力逐层摧毁城墙 → 城堡 → 要塞并即时削弱城防；新增长矛克骑兵、骑兵突袭远程/攻城、多兵种协同加成；战斗模拟器新增一键填兵、交换、清空、实时汇总与克制说明。</li>', "<li><b>Combat:</b> fixed siege-phase misjudgement and double ranged casualties; siege engines destroy Walls → Castle → Fortress layer by layer and immediately reduce city defense; added pike counters, cavalry raids on ranged/siege, combined-arms bonus; simulator adds fill/swap/clear, live totals and counter notes.</li>") +
+            T('<li><b>移除失效功能：</b>移除无法使用的 Kreds 赞助按钮、过期的外部更新日志链接、无效的深色主题开关与未加载的 Kongregate 脚本。</li>', "<li><b>Dead feature removal:</b> removed the unusable Kreds button, expired external changelog link, ineffective dark theme switch and unloaded Kongregate script.</li>") +
             '</ul>' +
-            '<h4>v3.2.0 <small>UI 重设计 · 地图扩展 · 外星据点</small></h4><ul>' +
-            '<li>“帝国金辉”主题与文明III 徽记，重做首页、顶栏、侧栏、城市、科技树、世界地图与弹窗。</li>' +
-            '<li>地图 61×61 → 91×91，旧存档自动扩展；蛮族村落 260、遗迹 330。</li>' +
-            '<li>全图无敌国城市后，外星据点随机出现（最多 3 座，可攻占、可循环刷新）。</li>' +
-            '<li>奇遇系统独立模块化，奇点宝珠改用 SVG 图标并加入倒计时环。</li>' +
+            T('<h4>v3.2.0 <small>UI 重设计 · 地图扩展 · 外星据点</small></h4><ul>', "<h4>v3.2.0 <small>UI Redesign · Map Expansion · Alien Strongholds</small></h4><ul>") +
+            T('<li>“帝国金辉”主题与文明III 徽记，重做首页、顶栏、侧栏、城市、科技树、世界地图与弹窗。</li>', "<li>\"Imperial Dawn\" theme and Civilization III emblem; redrew home, topbar, sidebar, city, tech tree, world map and modals.</li>") +
+            T('<li>地图 61×61 → 91×91，旧存档自动扩展；蛮族村落 260、遗迹 330。</li>', "<li>Map 61×61 → 91×91, old saves auto-expanded; 260 barbarian villages and 330 ruins.</li>") +
+            T('<li>全图无敌国城市后，外星据点随机出现（最多 3 座，可攻占、可循环刷新）。</li>', "<li>Alien strongholds randomly appear after all rival cities are gone (up to 3; capturable and respawning).</li>") +
+            T('<li>奇遇系统独立模块化，奇点宝珠改用 SVG 图标并加入倒计时环。</li>', "<li>Encounter system modularized; Singularity Orb uses an SVG icon and a countdown ring.</li>") +
             '</ul>' +
             '</div></div>';
         document.body.appendChild(mask);
@@ -601,7 +710,7 @@
             for (var p = 0; p < ps.length; p++) {
                 var txt = ps[p].textContent || "";
                 if (ps[p].children.length <= 4 && /completly free|完全免费|without ads|不含任何广告/.test(txt)) {
-                    ps[p].textContent = "本游戏完全免费，不含任何广告，可完全离线游玩。";
+                    ps[p].textContent = T("本游戏完全免费，不含任何广告，可完全离线游玩。", "This game is completely free, has no ads, and can be played fully offline.");
                     ps[p].classList.add("cn-support-cleaned");
                     break;
                 }
@@ -617,7 +726,7 @@
                 link.dataset.cnLocalLog = "1";
                 link.removeAttribute("href");
                 link.removeAttribute("target");
-                link.textContent = "查看本地更新日志";
+                link.textContent = T("查看本地更新日志", "View local changelog");
                 link.classList.add("cn-local-changelog-link");
                 link.addEventListener("click", function (ev) { ev.preventDefault(); openLocalChangelog(); });
             }
@@ -676,30 +785,30 @@
             if (el && el.textContent !== text) el.textContent = text;
         };
         setText(".cn-sim-totals",
-            "进攻兵力 " + atkTotal + (done ? "（剩余 " + atkRemain + "）" : "") +
-            " ｜ 防守兵力 " + defTotal + (done ? "（剩余 " + defRemain + "）" : ""));
+            T("进攻兵力 ", "Attacker troops ") + atkTotal + (done ? T("（剩余 ", " (remaining ") + atkRemain + T("）", ")") : "") +
+            T(" ｜ 防守兵力 ", " | Defender troops ") + defTotal + (done ? T("（剩余 ", " (remaining ") + defRemain + T("）", ")") : ""));
 
         /* 防御工事状态 */
         var fortParts = [];
-        var structs = [["walls", "城墙"], ["castle", "城堡"], ["fortress", "要塞"]];
+        var structs = [["walls", T("城墙", "Walls")], ["castle", T("城堡", "Castle")], ["fortress", T("要塞", "Fortress")]];
         for (var s = 0; s < structs.length; s++) {
             var has = panel.querySelector('input.cn-sim-mirror[data-cn-mirror="' + structs[s][0] + '"]');
             var res = app.querySelector("#" + structs[s][0] + "_result");
-            if (has && has.checked) fortParts.push(structs[s][1] + (done ? (res && res.checked ? "（已摧毁）" : "（完好）") : ""));
+            if (has && has.checked) fortParts.push(structs[s][1] + (done ? (res && res.checked ? T("（已摧毁）", " (destroyed)") : T("（完好）", " (intact)")) : ""));
         }
-        setText(".cn-sim-forts", "防御工事：" + (fortParts.length ? fortParts.join("、") : "无"));
+        setText(".cn-sim-forts", T("防御工事：", "Fortifications: ") + (fortParts.length ? fortParts.join(T("、", ", ")) : T("无", "None")));
 
         var outcome, state = "idle";
         if (!done) {
-            outcome = (atkTotal + defTotal === 0) ? "填写双方兵力后点击「开始模拟」" : "点击「开始模拟」查看推演结果";
+            outcome = (atkTotal + defTotal === 0) ? T("填写双方兵力后点击「开始模拟」", "Enter both armies, then click \"Simulate\"") : T("点击「开始模拟」查看推演结果", "Click \"Simulate\" to see the forecast");
         } else if (defRemain <= 0 && atkRemain > 0) {
-            outcome = "进攻方获胜：守军已被全歼（需携带总督方能占领城市）"; state = "win";
+            outcome = T("进攻方获胜：守军已被全歼（需携带总督方能占领城市）", "Attacker wins: defenders wiped out (a governor is needed to capture the city)"); state = "win";
         } else if (atkRemain <= 0 && defRemain > 0) {
-            outcome = "进攻方全军覆没，防守方获胜"; state = "lose";
+            outcome = T("进攻方全军覆没，防守方获胜", "Attacker annihilated; defender wins"); state = "lose";
         } else if (atkRemain <= 0 && defRemain <= 0) {
-            outcome = "两败俱伤：双方全军覆没"; state = "draw";
+            outcome = T("两败俱伤：双方全军覆没", "Mutual destruction: both armies annihilated"); state = "draw";
         } else {
-            outcome = "守军仍有残余，进攻方未能破城"; state = "lose";
+            outcome = T("守军仍有残余，进攻方未能破城", "Defenders remain; the attacker fails to take the city"); state = "lose";
         }
         var outEl = panel.querySelector(".cn-sim-outcome");
         if (outEl) {
@@ -719,13 +828,13 @@
             panel.className = "cn-sim-panel";
             panel.innerHTML =
                 '<div class="cn-sim-toolbar">' +
-                '<button type="button" class="btn btn-sm btn-primary cn-sim-btn" data-cn-act="fill">填入我军驻军</button>' +
-                '<button type="button" class="btn btn-sm btn-secondary cn-sim-btn" data-cn-act="swap">交换攻守</button>' +
-                '<button type="button" class="btn btn-sm btn-danger cn-sim-btn" data-cn-act="clear">清空双方</button>' +
+                T('<button type="button" class="btn btn-sm btn-primary cn-sim-btn" data-cn-act="fill">填入我军驻军</button>', "<button type=\"button\" class=\"btn btn-sm btn-primary cn-sim-btn\" data-cn-act=\"fill\">Fill with our garrison</button>") +
+                T('<button type="button" class="btn btn-sm btn-secondary cn-sim-btn" data-cn-act="swap">交换攻守</button>', "<button type=\"button\" class=\"btn btn-sm btn-secondary cn-sim-btn\" data-cn-act=\"swap\">Swap sides</button>") +
+                T('<button type="button" class="btn btn-sm btn-danger cn-sim-btn" data-cn-act="clear">清空双方</button>', "<button type=\"button\" class=\"btn btn-sm btn-danger cn-sim-btn\" data-cn-act=\"clear\">Clear both</button>") +
                 '</div>' +
                 '<div class="cn-sim-stats"><span class="cn-sim-totals"></span><span class="cn-sim-forts"></span></div>' +
                 '<div class="cn-sim-outcome" data-state="idle"></div>' +
-                '<div class="cn-sim-rules">兵种克制：长矛兵结阵反击骑兵；骑兵包抄优先突袭远程 / 攻城；步 / 骑 / 远程或攻城混编时攻防 +8%；攻城器械按火力逐层摧毁城墙 → 城堡 → 要塞并即时降低城防。模拟沿用实战的战术引擎（阵型、士气、战术、斩首指挥）自动结算；手动模式下进攻敌城可进入回合制战术指挥。</div>';
+                T('<div class="cn-sim-rules">兵种克制：长矛兵结阵反击骑兵；骑兵包抄优先突袭远程 / 攻城；步 / 骑 / 远程或攻城混编时攻防 +8%；攻城器械按火力逐层摧毁城墙 → 城堡 → 要塞并即时降低城防。模拟沿用实战的战术引擎（阵型、士气、战术、斩首指挥）自动结算；手动模式下进攻敌城可进入回合制战术指挥。</div>', "<div class=\"cn-sim-rules\">Counters: pikemen counter cavalry; cavalry flanking strikes ranged / siege first; mixed infantry/cavalry/ranged-or-siege grants +8% attack & defense; siege engines destroy Walls → Castle → Fortress layer by layer and immediately reduce city defense. Simulation resolves with the same tactical engine as battles (formations, morale, tactics, Decapitation Strike); in manual mode attacks on enemy cities open Tactical Command.</div>");
             root.insertBefore(panel, root.firstChild);
         }
 
@@ -825,13 +934,13 @@
             card.innerHTML =
                 '<div class="cn-theme-card-head">' +
                 '<i class="fas fa-palette" aria-hidden="true"></i>' +
-                '<div><b>外观主题<small>Appearance</small></b><p>选择暗色或亮色界面配色，设置会自动保存在本机。</p></div>' +
+                T('<div><b>外观主题<small>Appearance</small></b><p>选择暗色或亮色界面配色，设置会自动保存在本机。</p></div>', "<div><b>Appearance<small>Color Scheme</small></b><p>Choose a dark or light interface color scheme. The setting is saved on this device.</p></div>") +
                 '</div>' +
-                '<div class="cn-theme-choices" role="group" aria-label="外观主题">' +
+                T('<div class="cn-theme-choices" role="group" aria-label="外观主题">', "<div class=\"cn-theme-choices\" role=\"group\" aria-label=\"Appearance\">") +
                 '<button type="button" class="cn-theme-choice" data-cn-theme-set="dark" aria-pressed="false">' +
-                '<i class="fas fa-moon" aria-hidden="true"></i><span>暗色<small>Dark</small></span></button>' +
+                T('<i class="fas fa-moon" aria-hidden="true"></i><span>暗色<small>Dark</small></span></button>', "<i class=\"fas fa-moon\" aria-hidden=\"true\"></i><span>Dark<small>Imperial Dawn</small></span></button>") +
                 '<button type="button" class="cn-theme-choice" data-cn-theme-set="light" aria-pressed="false">' +
-                '<i class="fas fa-sun" aria-hidden="true"></i><span>亮色<small>Light</small></span></button>' +
+                T('<i class="fas fa-sun" aria-hidden="true"></i><span>亮色<small>Light</small></span></button>', "<i class=\"fas fa-sun\" aria-hidden=\"true\"></i><span>Light<small>Morning Parchment</small></span></button>") +
                 '</div>';
             app.insertBefore(card, app.firstChild);
             var btns = card.querySelectorAll(".cn-theme-choice");
@@ -842,6 +951,38 @@
             }
         }
         updateThemeUI();
+    }
+
+    /* ---------- 选项页：界面语言卡片（简体中文 / English） ---------- */
+    function enhanceLangOptions() {
+        var app = document.querySelector("app-options");
+        if (!app) return;
+        if (!app.querySelector(".cn-lang-card")) {
+            var card = markNoTranslate(document.createElement("div"));
+            card.className = "cn-theme-card cn-lang-card";
+            card.innerHTML =
+                '<div class="cn-theme-card-head">' +
+                '<i class="fas fa-language" aria-hidden="true"></i>' +
+                '<div><b>' + T("界面语言", "Language") + '<small>' + T("Language", "Interface") + '</small></b>' +
+                '<p>' + T("选择界面显示语言：简体中文或 English。切换后自动保存当前进度并重新载入页面。", "Choose the interface language: Chinese or English. Your progress is saved and the page reloads after switching.") + '</p></div></div>' +
+                '<div class="cn-lang-choices" role="group" aria-label="' + T("界面语言", "Interface language") + '">' +
+                '<button type="button" class="cn-lang-choice" data-cn-lang-set="zh" aria-pressed="false">' +
+                '<i class="fas fa-language" aria-hidden="true"></i><span>' + T("中文", "Chinese") + '<small>' + T("简体中文", "Simplified Chinese") + '</small></span></button>' +
+                '<button type="button" class="cn-lang-choice" data-cn-lang-set="en" aria-pressed="false">' +
+                '<i class="fas fa-globe" aria-hidden="true"></i><span>English<small>' + T("英文", "English (US)") + '</small></span></button>' +
+                '</div>' +
+                '<div class="cn-node-foot">' + T("语言偏好保存在本机 localStorage（cn3_lang），并同步应用于游戏本体、自定义界面、战报与成就说明。", "The preference is stored locally (cn3_lang) and applies to the game, custom UI, reports and achievements.") + '</div>';
+            var themeCard = app.querySelector(".cn-theme-card");
+            if (themeCard && themeCard.parentNode === app) app.insertBefore(card, themeCard.nextSibling);
+            else app.insertBefore(card, app.firstChild);
+            var btns = card.querySelectorAll(".cn-lang-choice");
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].addEventListener("click", function () {
+                    applyLang(this.getAttribute("data-cn-lang-set"), true);
+                });
+            }
+        }
+        updateLangUI();
     }
 
     /* ---------- 战斗报告：战术复盘卡片 ---------- */
@@ -868,13 +1009,13 @@
     function tacticalReasonLabel(meta) {
         if (!meta) return "";
         switch (meta.reason) {
-            case "defender_rout": return "守军士气崩溃";
-            case "attacker_rout": return "进攻方士气崩溃";
-            case "defender_eliminated": return "守军全军覆没";
-            case "attacker_eliminated": return "进攻方全军覆没";
-            case "mutual": return "两败俱伤";
-            case "timeout": return "围攻超时";
-            default: return meta.winner === "attacker" ? "进攻方获胜" : "防守方获胜";
+            case "defender_rout": return T("守军士气崩溃", "Defender morale collapsed");
+            case "attacker_rout": return T("进攻方士气崩溃", "Attacker morale collapsed");
+            case "defender_eliminated": return T("守军全军覆没", "Defenders annihilated");
+            case "attacker_eliminated": return T("进攻方全军覆没", "Attacker annihilated");
+            case "mutual": return T("两败俱伤", "Mutual destruction");
+            case "timeout": return T("围攻超时", "Siege timed out");
+            default: return meta.winner === "attacker" ? T("进攻方获胜", "Attacker wins") : T("防守方获胜", "Defender wins");
         }
     }
 
@@ -933,13 +1074,13 @@
         var myGovAlive = mineIsAtk ? meta.atkGovAlive : meta.defGovAlive;
         var enemyGovAlive = mineIsAtk ? meta.defGovAlive : meta.atkGovAlive;
         var govText = function (lost, started, alive) {
-            if (started === undefined) return lost ? "阵亡" : "—";
-            if (!started) return "无";
-            if (lost) return "阵亡";
-            if (alive === undefined) return "幸存";
-            return alive ? "幸存" : "阵亡";
+            if (started === undefined) return lost ? T("阵亡", "Killed") : "—";
+            if (!started) return T("无", "None");
+            if (lost) return T("阵亡", "Killed");
+            if (alive === undefined) return T("幸存", "Survived");
+            return alive ? T("幸存", "Survived") : T("阵亡", "Killed");
         };
-        var forts = (meta.fortLost && meta.fortLost.length) ? meta.fortLost.join("、") : "无";
+        var forts = (meta.fortLost && meta.fortLost.length) ? meta.fortLost.join(T("、", ", ")) : T("无", "None");
         var logs = Array.isArray(report.tacticalLog) ? report.tacticalLog : [];
         var sig = [report.id || report.date || "", meta.rounds, meta.atkEnd, meta.defEnd, myLoss, logs.length].join("|");
         if (existing && existing.dataset.cnTacSig === sig) {
@@ -960,16 +1101,16 @@
         }
         existing.innerHTML =
             '<div class="cn-tac-report-head"><i class="fas fa-chess-knight" aria-hidden="true"></i><div>' +
-            '<b>战术复盘<small>TACTICAL DEBRIEF</small></b>' +
-            '<span>' + escapeHtml(tacticalReasonLabel(meta)) + ' · 共 ' + (meta.rounds || 0) + ' 回合</span>' +
+            T('<b>战术复盘<small>TACTICAL DEBRIEF</small></b>', "<b>Tactical Debrief<small>TACTICAL DEBRIEF</small></b>") +
+            '<span>' + escapeHtml(tacticalReasonLabel(meta)) + T(' · 共 ', " · ") + (meta.rounds || 0) + T(' 回合</span>', " rounds</span>") +
             '</div></div>' +
             '<div class="cn-tac-report-grid">' +
-            '<div><small>我军损失</small><b>' + myLoss + '</b></div>' +
-            '<div><small>敌军损失</small><b>' + enemyLoss + '</b></div>' +
-            '<div><small>摧毁工事</small><b>' + escapeHtml(forts) + '</b></div>' +
-            '<div><small>我军总督</small><b>' + govText(myGovLost, myGovStart, myGovAlive) + '</b></div>' +
-            '<div><small>敌军总督</small><b>' + govText(enemyGovLost, enemyGovStart, enemyGovAlive) + '</b></div>' +
-            '<div><small>战斗结果</small><b>' + (report.victory ? "胜利" : report.defeat ? "失败" : "平局") + '</b></div>' +
+            T('<div><small>我军损失</small><b>', "<div><small>Our losses</small><b>") + myLoss + '</b></div>' +
+            T('<div><small>敌军损失</small><b>', "<div><small>Enemy losses</small><b>") + enemyLoss + '</b></div>' +
+            T('<div><small>摧毁工事</small><b>', "<div><small>Forts destroyed</small><b>") + escapeHtml(forts) + '</b></div>' +
+            T('<div><small>我军总督</small><b>', "<div><small>Our governor</small><b>") + govText(myGovLost, myGovStart, myGovAlive) + '</b></div>' +
+            T('<div><small>敌军总督</small><b>', "<div><small>Enemy governor</small><b>") + govText(enemyGovLost, enemyGovStart, enemyGovAlive) + '</b></div>' +
+            T('<div><small>战斗结果</small><b>', "<div><small>Battle result</small><b>") + (report.victory ? T("胜利", "Victory") : report.defeat ? T("失败", "Defeat") : T("平局", "Draw")) + '</b></div>' +
             '</div>' +
             (logHtml ? '<div class="cn-tac-report-log">' + logHtml + '</div>' : '');
         center.parentNode.insertBefore(existing, center);
@@ -1010,16 +1151,16 @@
             card.className = "cn-node-card cn-battle-card";
             card.innerHTML =
                 '<div class="cn-node-head"><i class="fas fa-chess-knight" aria-hidden="true"></i><div>' +
-                '<b>战斗指挥<small>BATTLE COMMAND</small></b>' +
-                '<p>手动模式下，你主动发起的攻城战将进入回合制战术指挥（可随时自动委任或撤退）；防御战、AI 混战与模拟器自动结算。</p>' +
+                T('<b>战斗指挥<small>BATTLE COMMAND</small></b>', "<b>Battle Command<small>BATTLE COMMAND</small></b>") +
+                T('<p>手动模式下，你主动发起的攻城战将进入回合制战术指挥（可随时自动委任或撤退）；防御战、AI 混战与模拟器自动结算。</p>', "<p>In manual mode, attacks you launch on enemy cities enter turn-based Tactical Command (auto-resolve or retreat at any time); defense, AI battles and the simulator resolve automatically.</p>") +
                 '</div></div>' +
-                '<div class="cn-battle-choices" role="group" aria-label="战斗指挥">' +
+                T('<div class="cn-battle-choices" role="group" aria-label="战斗指挥">', "<div class=\"cn-battle-choices\" role=\"group\" aria-label=\"Battle Command\">") +
                 '<button type="button" class="cn-battle-choice" data-cn-battle-set="manual" aria-pressed="false">' +
-                '<i class="fas fa-chess-knight" aria-hidden="true"></i><span>手动指挥<small>回合制战术 · 阵型 / 士气 / 斩首</small></span></button>' +
+                T('<i class="fas fa-chess-knight" aria-hidden="true"></i><span>手动指挥<small>回合制战术 · 阵型 / 士气 / 斩首</small></span></button>', "<i class=\"fas fa-chess-knight\" aria-hidden=\"true\"></i><span>Manual Command<small>Turn-based tactics · formation / morale / decapitation</small></span></button>") +
                 '<button type="button" class="cn-battle-choice" data-cn-battle-set="auto" aria-pressed="false">' +
-                '<i class="fas fa-forward" aria-hidden="true"></i><span>自动委任<small>同一战术引擎自动结算</small></span></button>' +
+                T('<i class="fas fa-forward" aria-hidden="true"></i><span>自动委任<small>同一战术引擎自动结算</small></span></button>', "<i class=\"fas fa-forward\" aria-hidden=\"true\"></i><span>Auto-Resolve<small>Same tactical engine, resolved automatically</small></span></button>") +
                 '</div>' +
-                '<div class="cn-node-foot">手动模式仅拦截你主动进攻敌城的部队，不会影响防御战与 AI 之间的战斗。</div>';
+                T('<div class="cn-node-foot">手动模式仅拦截你主动进攻敌城的部队，不会影响防御战与 AI 之间的战斗。</div>', "<div class=\"cn-node-foot\">Manual mode only intercepts your own attacks on enemy cities; defense and AI battles are unaffected.</div>");
             var nodeCard = app.querySelector(".cn-node-card:not(.cn-battle-card)");
             var themeCard = app.querySelector(".cn-theme-card");
             if (nodeCard && nodeCard.parentNode === app) app.insertBefore(card, nodeCard.nextSibling);
@@ -1052,27 +1193,27 @@
                     card.className = "cn-node-card";
                     card.innerHTML =
                         '<div class="cn-node-head"><i class="fas fa-route" aria-hidden="true"></i><div>' +
-                        '<b>轮回节点<small>REBIRTH NODE</small></b>' +
-                        '<p>转生不再回到史前时代：下一世你与所有文明将一起从动态节点开局，继承对应科技、建筑、人口与军队。</p>' +
+                        T('<b>轮回节点<small>REBIRTH NODE</small></b>', "<b>Rebirth Node<small>REBIRTH NODE</small></b>") +
+                        T('<p>转生不再回到史前时代：下一世你与所有文明将一起从动态节点开局，继承对应科技、建筑、人口与军队。</p>', "<p>Rebirth no longer returns to prehistory: you and every civilization start from a dynamic node with matching sciences, buildings, population and troops.</p>") +
                         '</div></div>' +
                         '<div class="cn-node-grid">' +
-                        '<div class="cn-node-stat"><small>当前节点</small><b data-cn-node="current">—</b></div>' +
-                        '<div class="cn-node-stat"><small>下一次转生</small><b data-cn-node="next">—</b></div>' +
-                        '<div class="cn-node-stat"><small>历史最高科技</small><b data-cn-node="best">—</b></div>' +
-                        '<div class="cn-node-stat"><small>转生次数</small><b data-cn-node="rb">—</b></div>' +
-                        '<div class="cn-node-stat" data-cn-node="threat-wrap"><small>无尽威胁倍率</small><b data-cn-node="threat">—</b></div>' +
+                        T('<div class="cn-node-stat"><small>当前节点</small><b data-cn-node="current">—</b></div>', "<div class=\"cn-node-stat\"><small>Current node</small><b data-cn-node=\"current\">—</b></div>") +
+                        T('<div class="cn-node-stat"><small>下一次转生</small><b data-cn-node="next">—</b></div>', "<div class=\"cn-node-stat\"><small>Next rebirth</small><b data-cn-node=\"next\">—</b></div>") +
+                        T('<div class="cn-node-stat"><small>历史最高科技</small><b data-cn-node="best">—</b></div>', "<div class=\"cn-node-stat\"><small>Best science</small><b data-cn-node=\"best\">—</b></div>") +
+                        T('<div class="cn-node-stat"><small>转生次数</small><b data-cn-node="rb">—</b></div>', "<div class=\"cn-node-stat\"><small>Rebirths</small><b data-cn-node=\"rb\">—</b></div>") +
+                        T('<div class="cn-node-stat" data-cn-node="threat-wrap"><small>无尽威胁倍率</small><b data-cn-node="threat">—</b></div>', "<div class=\"cn-node-stat\" data-cn-node=\"threat-wrap\"><small>Endless threat multiplier</small><b data-cn-node=\"threat\">—</b></div>") +
                         '</div>' +
-                        '<div class="cn-node-foot">存档已自动紧凑编码并压缩；旧版存档与导出文件仍可正常读取。</div>';
-                    var themeCard = app.querySelector(".cn-theme-card");
+                        T('<div class="cn-node-foot">存档已自动紧凑编码并压缩；旧版存档与导出文件仍可正常读取。</div>', "<div class=\"cn-node-foot\">Saves are automatically compacted and compressed; legacy saves and export files remain fully readable.</div>");
+                    var themeCard = app.querySelector(".cn-lang-card") || app.querySelector(".cn-theme-card");
                     if (themeCard && themeCard.parentNode === app) app.insertBefore(card, themeCard.nextSibling);
                     else app.insertBefore(card, app.firstChild);
                 }
                 var info = g.ds.cn3PreviewNextNode();
-                setNodeField(card, "current", info.currentEra + " · 科技 " + info.current);
-                setNodeField(card, "next", info.nextEra + " · 科技 " + info.nextRank);
-                setNodeField(card, "best", "科技 " + info.bestRank);
-                setNodeField(card, "rb", info.rebirths + " 次");
-                setNodeField(card, "threat", info.endless ? "×" + (Math.round(info.threat * 100) / 100).toFixed(2) : "仅无尽难度生效");
+                setNodeField(card, "current", info.currentEra + T(" · 科技 ", " · Tech ") + info.current);
+                setNodeField(card, "next", info.nextEra + T(" · 科技 ", " · Tech ") + info.nextRank);
+                setNodeField(card, "best", T("科技 ", "Tech ") + info.bestRank);
+                setNodeField(card, "rb", info.rebirths + T(" 次", " times"));
+                setNodeField(card, "threat", info.endless ? "×" + (Math.round(info.threat * 100) / 100).toFixed(2) : T("仅无尽难度生效", "Endless difficulty only"));
                 var tw = card.querySelector('[data-cn-node="threat-wrap"]');
                 if (tw) tw.classList.toggle("is-off", !info.endless);
             }
@@ -1090,13 +1231,13 @@
                     banner.className = "cn-node-banner";
                     banner.innerHTML =
                         '<i class="fas fa-route" aria-hidden="true"></i>' +
-                        '<div><small>下一世轮回节点 · NEXT REBIRTH NODE</small><b></b><span></span></div>';
+                        T('<div><small>下一世轮回节点 · NEXT REBIRTH NODE</small><b></b><span></span></div>', "<div><small>Next rebirth node · NEXT REBIRTH NODE</small><b></b><span></span></div>");
                     body.insertBefore(banner, body.firstChild);
                 }
                 var bi = gg.ds.cn3PreviewNextNode();
-                var title = "「" + bi.nextEra + "」 · 科技等级 " + bi.nextRank;
-                var sub = (bi.endless ? "无尽威胁 ×" + bi.threat.toFixed(2) + " · " : "") +
-                    "历史最高科技 " + bi.bestRank + " · 已转生 " + bi.rebirths + " 次";
+                var title = T("「", "\"") + bi.nextEra + T("」 · 科技等级 ", "\" · Tech level ") + bi.nextRank;
+                var sub = (bi.endless ? T("无尽威胁 ×", "Endless threat ×") + bi.threat.toFixed(2) + " · " : "") +
+                    T("历史最高科技 ", "Best science ") + bi.bestRank + T(" · 已转生 ", " · Rebirths: ") + bi.rebirths + T(" 次", " times");
                 var bEl = banner.querySelector("b");
                 var sEl = banner.querySelector("span");
                 if (bEl && bEl.textContent !== title) bEl.textContent = title;
@@ -1105,10 +1246,41 @@
         }
     }
 
+    function handleLangRedirect() {
+        if (!pendingLangRedirect) return;
+        var target = pendingLangRedirect;
+        if (target.indexOf("#game/") !== 0) {
+            pendingLangRedirect = null;
+            return;
+        }
+        if (!window.__cv3) {
+            var home = document.querySelector("app-home");
+            if (home) {
+                var cont = null;
+                var btns = home.querySelectorAll("button");
+                for (var i = 0; i < btns.length; i++) {
+                    if (/继续|Continue/i.test(btns[i].textContent || "")) { cont = btns[i]; break; }
+                }
+                if (cont && !cont.disabled) {
+                    cont.click();
+                } else if (cont && cont.disabled) {
+                    pendingLangRedirect = null;
+                }
+            }
+            return;
+        }
+        pendingLangRedirect = null;
+        if (location.hash !== target) {
+            location.hash = target;
+        }
+    }
+
     function run() {
+        handleLangRedirect();
         enhanceTopbar();
         enhanceHome();
         enhanceThemeOptions();
+        enhanceLangOptions();
         enhanceNodeInfo();
         enhanceBattleOptions();
         enhanceSidebar();

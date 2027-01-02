@@ -10,13 +10,14 @@
     "use strict";
     if (window.__cn3_tactical_loaded) return;
     window.__cn3_tactical_loaded = true;
+    var T = window.cn3T || function (zh, en) { return zh; };
 
     var MODE_KEY = "cn3_battle_mode";
     var MAX_ROUNDS = 14;
     var ROUT_RATIO = 0.22;
 
     var ROLES = ["melee", "mounted", "ranged", "siege"];
-    var ROLE_LABEL = { melee: "步兵", mounted: "骑兵", ranged: "远程", siege: "攻城" };
+    var ROLE_LABEL = { melee: T("步兵", "Infantry"), mounted: T("骑兵", "Cavalry"), ranged: T("远程", "Ranged"), siege: T("攻城", "Siege") };
     var ROLE_ICON = { melee: "fa-chess-pawn", mounted: "fa-horse", ranged: "fa-bullseye", siege: "fa-hammer" };
 
     var SUPPORT = {
@@ -41,60 +42,60 @@
 
     var FORMATIONS = {
         line: {
-            id: "line", name: "方圆阵", icon: "fa-square",
-            desc: "全军防御 +10%，初始士气 +5，稳健推进。",
+            id: "line", name: T("方圆阵", "Square Formation"), icon: "fa-square",
+            desc: T("全军防御 +10%，初始士气 +5，稳健推进。", "All units take 10% less damage and start with +5 morale. Steady advance."),
             atk: {}, taken: 0.90, moraleStart: 5
         },
         wedge: {
-            id: "wedge", name: "锋矢阵", icon: "fa-chevron-up",
-            desc: "步兵与骑兵攻击 +12%，远程攻击 -5%，速战速决。",
+            id: "wedge", name: T("锋矢阵", "Arrowhead Formation"), icon: "fa-chevron-up",
+            desc: T("步兵与骑兵攻击 +12%，远程攻击 -5%，速战速决。", "Infantry and cavalry attack +12%, ranged attack -5%. Strike fast."),
             atk: { melee: 1.12, mounted: 1.12, ranged: 0.95, siege: 0.95 }, taken: 1.0, moraleStart: 0
         },
         echelon: {
-            id: "echelon", name: "雁行阵", icon: "fa-align-right",
-            desc: "远程与攻城攻击 +15%，步兵与骑兵攻击 -5%，火力压制。",
+            id: "echelon", name: T("雁行阵", "Echelon Formation"), icon: "fa-align-right",
+            desc: T("远程与攻城攻击 +15%，步兵与骑兵攻击 -5%，火力压制。", "Ranged and siege attack +15%, infantry and cavalry attack -5%. Fire suppression."),
             atk: { melee: 0.95, mounted: 0.95, ranged: 1.15, siege: 1.15 }, taken: 1.05, moraleStart: 0
         }
     };
 
     var TACTICS = {
         assault: {
-            id: "assault", name: "猛攻", icon: "fa-bolt",
-            desc: "步兵 +28% / 骑兵 +15% 攻击，远程与攻城 -5%；自身承受伤害 +10%。",
+            id: "assault", name: T("猛攻", "Assault"), icon: "fa-bolt",
+            desc: T("步兵 +28% / 骑兵 +15% 攻击，远程与攻城 -5%；自身承受伤害 +10%。", "Infantry +28% / Cavalry +15% attack, ranged and siege -5%; units take +10% damage."),
             atk: { melee: 1.28, mounted: 1.15, ranged: 0.95, siege: 0.95 }, taken: 1.10
         },
         hold: {
-            id: "hold", name: "固守", icon: "fa-shield-alt",
-            desc: "承受伤害 -28%，远程 +10%，步骑 -15%，回合结束回复 4 士气；可阻挠敌方斩首进度。",
+            id: "hold", name: T("固守", "Hold"), icon: "fa-shield-alt",
+            desc: T("承受伤害 -28%，远程 +10%，步骑 -15%，回合结束回复 4 士气；可阻挠敌方斩首进度。", "Take 28% less damage, ranged +10%, infantry and cavalry -15%, recover 4 morale at the end of the round; hinders enemy decapitation progress."),
             atk: { melee: 0.85, mounted: 0.85, ranged: 1.10, siege: 0.95 }, taken: 0.72, moraleGain: 4
         },
         volley: {
-            id: "volley", name: "齐射", icon: "fa-crosshairs",
-            desc: "远程攻击 +55%，步骑 -20%；本回合对敌方造成的士气伤害 +25%。",
+            id: "volley", name: T("齐射", "Volley"), icon: "fa-crosshairs",
+            desc: T("远程攻击 +55%，步骑 -20%；本回合对敌方造成的士气伤害 +25%。", "Ranged attack +55%, infantry and cavalry -20%; +25% morale damage dealt to the enemy this round."),
             atk: { melee: 0.80, mounted: 0.85, ranged: 1.55, siege: 0.95 }, taken: 0.95, moraleDmg: 1.25
         },
         flank: {
-            id: "flank", name: "包抄", icon: "fa-route",
-            desc: "骑兵攻击 +65%，优先突袭敌方远程 / 攻城；长矛兵可以反制骑兵。",
+            id: "flank", name: T("包抄", "Flank"), icon: "fa-route",
+            desc: T("骑兵攻击 +65%，优先突袭敌方远程 / 攻城；长矛兵可以反制骑兵。", "Cavalry attack +65%, prioritizes enemy ranged / siege; pikemen can counter cavalry."),
             atk: { melee: 0.95, mounted: 1.65, ranged: 0.90, siege: 0.90 }, taken: 1.0
         },
         siege: {
-            id: "siege", name: "攻城", icon: "fa-hammer",
-            desc: "攻城器械破坏工事 +75%，守军远程反击减半；需攻城器械与敌方工事。",
+            id: "siege", name: T("攻城", "Siege"), icon: "fa-hammer",
+            desc: T("攻城器械破坏工事 +75%，守军远程反击减半；需攻城器械与敌方工事。", "Siege engines deal +75% damage to fortifications, enemy ranged counterattack is halved; requires siege units and enemy forts."),
             atk: { melee: 0.90, mounted: 0.90, ranged: 0.95, siege: 1.75 }, taken: 0.95, siegeCounter: 0.5
         },
         reserve: {
-            id: "reserve", name: "预备队", icon: "fa-users",
-            desc: "每战一次：全军攻击 +25%，承受伤害 -15%，士气 +10。",
+            id: "reserve", name: T("预备队", "Reserves"), icon: "fa-users",
+            desc: T("每战一次：全军攻击 +25%，承受伤害 -15%，士气 +10。", "Once per battle: all units attack +25%, take 15% less damage, morale +10."),
             atk: { melee: 1.25, mounted: 1.25, ranged: 1.25, siege: 1.25 }, taken: 0.85, once: true, moraleGain: 10
         }
     };
 
     var FOCUS = {
-        balanced: { id: "balanced", name: "均衡", icon: "fa-balance-scale", desc: "常规目标分配，无额外偏向。" },
-        ranged: { id: "ranged", name: "压制远程", icon: "fa-bullseye", desc: "优先打击远程 / 攻城；敌方有该类目标时伤害 +15%。" },
-        mounted: { id: "mounted", name: "反制骑兵", icon: "fa-horse", desc: "优先打击骑兵；敌方有骑兵时伤害 +20%。" },
-        command: { id: "command", name: "斩首指挥", icon: "fa-skull", desc: "士气伤害 +30%；连续 2 回合（敌方未固守；敌方拥有军校时需 3 回合）可击杀敌方总督。" }
+        balanced: { id: "balanced", name: T("均衡", "Balanced"), icon: "fa-balance-scale", desc: T("常规目标分配，无额外偏向。", "Normal target allocation with no bias.") },
+        ranged: { id: "ranged", name: T("压制远程", "Suppress Ranged"), icon: "fa-bullseye", desc: T("优先打击远程 / 攻城；敌方有该类目标时伤害 +15%。", "Prioritize ranged / siege; +15% damage when the enemy has such units.") },
+        mounted: { id: "mounted", name: T("反制骑兵", "Counter Cavalry"), icon: "fa-horse", desc: T("优先打击骑兵；敌方有骑兵时伤害 +20%。", "Prioritize cavalry; +20% damage when the enemy has cavalry.") },
+        command: { id: "command", name: T("斩首指挥", "Decapitation Strike"), icon: "fa-skull", desc: T("士气伤害 +30%；连续 2 回合（敌方未固守；敌方拥有军校时需 3 回合）可击杀敌方总督。", "Morale damage +30%; 2 consecutive rounds (unless the enemy Holds; 3 rounds if the enemy has an Officer Academy) to kill the enemy governor.") }
     };
 
     /* ---------- 基础工具 ---------- */
@@ -327,9 +328,9 @@
             defenderOwnerId: defenderId,
             attackerPlayer: attackerPlayer,
             defenderPlayer: defenderPlayer,
-            attackerName: tr(attackerPlayer.name || "我军"),
-            defenderName: tr(defenderPlayer.name || "守军"),
-            cityName: tr((city && city.name) || "目标城市"),
+            attackerName: tr(attackerPlayer.name || T("我军", "Our army")),
+            defenderName: tr(defenderPlayer.name || T("守军", "Defenders")),
+            cityName: tr((city && city.name) || T("目标城市", "Target city")),
             round: 0,
             maxRounds: MAX_ROUNDS,
             started: false,
@@ -367,7 +368,7 @@
     }
 
     function fortLabel(k) {
-        return k === "walls" ? "城墙" : k === "castle" ? "城堡" : "要塞";
+        return k === "walls" ? T("城墙", "Walls") : k === "castle" ? T("城堡", "Castle") : T("要塞", "Fortress");
     }
 
     function damageForts(battle, damage) {
@@ -396,7 +397,7 @@
             }
         });
         if (destroyed.length) {
-            addLog(battle, "fort", "攻城：" + destroyed.map(fortLabel).join("、") + "被摧毁！守军士气 -" + (destroyed.length * 8));
+            addLog(battle, "fort", T("攻城：", "Siege: ") + destroyed.map(fortLabel).join(T("、", ", ")) + T("被摧毁！守军士气 -", " destroyed! Defender morale -") + (destroyed.length * 8));
         }
         return { applied: applied, destroyed: destroyed };
     }
@@ -729,14 +730,14 @@
     }
 
     function routDefender(battle) {
-        addLog(battle, "crit", "守军士气崩溃、全线溃败！");
+        addLog(battle, "crit", T("守军士气崩溃、全线溃败！", "Defender morale collapses and the line breaks!"));
         battle.defenderWiped = true;
         Object.keys(battle.def.counts).forEach(function (id) { battle.def.counts[id] = 0; });
         finishBattle(battle, true, "defender_rout");
     }
 
     function routAttacker(battle) {
-        addLog(battle, "crit", "我军士气崩溃，残部溃退！");
+        addLog(battle, "crit", T("我军士气崩溃，残部溃退！", "Our army's morale collapses; the remnants retreat!"));
         var factor = 0.72;
         Object.keys(battle.atk.counts).forEach(function (id) { battle.atk.counts[id] = (battle.atk.counts[id] || 0) * factor; });
         finishBattle(battle, false, "attacker_rout");
@@ -746,19 +747,19 @@
         if (battle.finished) return true;
         var a = totalCombat(battle.atk), d = totalCombat(battle.def);
         if (a <= 0.3 && d <= 0.3) {
-            addLog(battle, "crit", "双方全军覆没……");
+            addLog(battle, "crit", T("双方全军覆没……", "Both armies are annihilated..."));
             battle.defenderWiped = true;
             finishBattle(battle, false, "mutual");
             return true;
         }
         if (d <= 0.3) {
-            addLog(battle, "crit", "守军已被全歼！");
+            addLog(battle, "crit", T("守军已被全歼！", "Defenders wiped out!"));
             battle.defenderWiped = true;
             finishBattle(battle, true, "defender_eliminated");
             return true;
         }
         if (a <= 0.3) {
-            addLog(battle, "crit", "我军全军覆没……");
+            addLog(battle, "crit", T("我军全军覆没……", "Our army is annihilated..."));
             Object.keys(battle.atk.counts).forEach(function (id) { battle.atk.counts[id] = 0; });
             finishBattle(battle, false, "attacker_eliminated");
             return true;
@@ -791,13 +792,13 @@
             if (side.tactic === "reserve" && !side.reserveUsed) {
                 side.reserveUsed = true;
                 side.morale = clamp(side.morale + 10, 0, 100);
-                addLog(battle, side.isAttacker ? "atk" : "def", (side.isAttacker ? "我军" : "敌军") + "投入预备队，士气 +10、攻击 +25%！");
+                addLog(battle, side.isAttacker ? "atk" : "def", (side.isAttacker ? T("我军", "Our army") : T("敌军", "Enemy")) + T("投入预备队，士气 +10、攻击 +25%！", " commits reserves: morale +10, attack +25%!"));
             }
         });
 
-        addLog(battle, "round", "第 " + battle.round + " 回合：" +
-            "我军【" + TACTICS[a.tactic].name + "】优先" + FOCUS[a.focus].name +
-            " ｜ 敌军【" + TACTICS[d.tactic].name + "】优先" + FOCUS[d.focus].name);
+        addLog(battle, "round", T("第 ", "Turn ") + battle.round + T(" 回合：", ": ") +
+            T("我军【", "Our army [") + TACTICS[a.tactic].name + T("】优先", "] focuses ") + FOCUS[a.focus].name +
+            T(" ｜ 敌军【", " | Enemy [") + TACTICS[d.tactic].name + T("】优先", "] focuses ") + FOCUS[d.focus].name);
 
         var aBefore = totalCombat(a), dBefore = totalCombat(d);
         var aOut = outgoingMods(battle, a), dOut = outgoingMods(battle, d);
@@ -816,7 +817,7 @@
                 var counterPower = rawRole(d, "ranged") * dOut.ranged;
                 var counterMod = aTaken * (a.tactic === "siege" ? 0.5 : 1);
                 var lostSiege = strikeRole(a, "siege", counterPower, K.siegeCounter, K.siegeCounterMax, counterMod);
-                if (lostSiege > 0.05) addLog(battle, "def", "守军远程反击，我军攻城器械损失 " + fmtCount(lostSiege) + "。");
+                if (lostSiege > 0.05) addLog(battle, "def", T("守军远程反击，我军攻城器械损失 ", "Defender ranged counterattack: our siege engines lost ") + fmtCount(lostSiege) + T("。", "."));
             }
             // 更新工事后，若工事尽毁，重算减伤对后续阶段使用
             dTaken = takenMods(battle, d) * cityMitigation(battle);
@@ -837,7 +838,7 @@
             if (dmgD > 0.01) lostD = strike(d, dmgD, K.ranged, K.rangedMax, orderFor(a.focus, "ranged"), dTaken);
             if (dmgA > 0.01) lostA = strike(a, dmgA, K.ranged, K.rangedMax, orderFor(d.focus, "ranged"), aTaken);
             if (lostA + lostD > 0.05) {
-                addLog(battle, "ranged", "远程齐射：我军损失 " + fmtCount(lostA) + "，敌军损失 " + fmtCount(lostD) + "。");
+                addLog(battle, "ranged", T("远程齐射：我军损失 ", "Ranged volley: our losses ") + fmtCount(lostA) + T("，敌军损失 ", ", enemy losses ") + fmtCount(lostD) + T("。", "."));
             }
             if (checkElimination(battle)) { finalizeRoundMorale(battle, aBefore, dBefore); return; }
         }
@@ -864,9 +865,9 @@
                 if (pikeCounterD > 0.01) pLostA = strikeRole(a, "mounted", pikeCounterD, K.pikeCounter, K.pikeCounterMax, aTaken);
                 if (pikeCounterA > 0.01) pLostD = strikeRole(d, "mounted", pikeCounterA, K.pikeCounter, K.pikeCounterMax, dTaken);
                 if (fLostA + fLostD + pLostA + pLostD > 0.05) {
-                    var msg = "骑兵包抄：我军损失 " + fmtCount(fLostA + pLostA) + "，敌军损失 " + fmtCount(fLostD + pLostD) + "。";
-                    if (pLostA > 0.05) msg += " 敌方长矛兵反击，我军骑兵损失 " + fmtCount(pLostA) + "。";
-                    if (pLostD > 0.05) msg += " 我方长矛兵反击，敌军骑兵损失 " + fmtCount(pLostD) + "。";
+                    var msg = T("骑兵包抄：我军损失 ", "Cavalry flank: our losses ") + fmtCount(fLostA + pLostA) + T("，敌军损失 ", ", enemy losses ") + fmtCount(fLostD + pLostD) + T("。", ".");
+                    if (pLostA > 0.05) msg += T(" 敌方长矛兵反击，我军骑兵损失 ", " Enemy pikemen counterattack: our cavalry lost ") + fmtCount(pLostA) + T("。", ".");
+                    if (pLostD > 0.05) msg += T(" 我方长矛兵反击，敌军骑兵损失 ", " Our pikemen counterattack: enemy cavalry lost ") + fmtCount(pLostD) + T("。", ".");
                     addLog(battle, "flank", msg);
                 }
                 if (checkElimination(battle)) { finalizeRoundMorale(battle, aBefore, dBefore); return; }
@@ -889,7 +890,7 @@
             if (mDmgD > 0.01) mLostD = strike(d, mDmgD, K.melee, K.meleeMax, orderFor(a.focus, "melee"), dTaken);
             if (mDmgA > 0.01) mLostA = strike(a, mDmgA, K.melee, K.meleeMax, orderFor(d.focus, "melee"), aTaken);
             if (mLostA + mLostD > 0.05) {
-                addLog(battle, "melee", "近战决战：我军损失 " + fmtCount(mLostA) + "，敌军损失 " + fmtCount(mLostD) + "。");
+                addLog(battle, "melee", T("近战决战：我军损失 ", "Melee clash: our losses ") + fmtCount(mLostA) + T("，敌军损失 ", ", enemy losses ") + fmtCount(mLostD) + T("。", "."));
             }
             if (checkElimination(battle)) { finalizeRoundMorale(battle, aBefore, dBefore); return; }
         }
@@ -900,11 +901,11 @@
                 var side = battle[key];
                 var enemy = side.isAttacker ? battle.def : battle.atk;
                 if (side.focus !== "command" || !enemy.governor) return;
-                var sideName = side.isAttacker ? "我军" : "敌军";
-                var enemyName = enemy.isAttacker ? "我军" : "敌军";
+                var sideName = side.isAttacker ? T("我军", "Our army") : T("敌军", "Enemy");
+                var enemyName = enemy.isAttacker ? T("我军", "Our army") : T("敌军", "Enemy");
                 if (enemy.tactic === "hold") {
                     if (side.commandProgress > 0) side.commandProgress = Math.max(0, side.commandProgress - 1);
-                    addLog(battle, "info", enemyName + "结阵固守，保护总督，敌军斩首进度受阻。");
+                    addLog(battle, "info", enemyName + T("结阵固守，保护总督，敌军斩首进度受阻。", "Holds formation to protect the governor; enemy decapitation progress hindered."));
                     return;
                 }
                 side.commandProgress = (side.commandProgress || 0) + 1;
@@ -914,10 +915,10 @@
                     enemy.killedGovernor = true;
                     if (enemy.support) delete enemy.support.governor;
                     enemy.morale = clamp(enemy.morale - 14, 0, 100);
-                    var extra = enemy.isAttacker ? "，且无法占领城市" : "，失去指挥加成";
-                    addLog(battle, "crit", enemyName + "总督被斩首！士气 -14" + extra + "。");
+                    var extra = enemy.isAttacker ? T("，且无法占领城市", ", and cannot capture the city") : T("，失去指挥加成", ", loses command bonus");
+                    addLog(battle, "crit", enemyName + T("总督被斩首！士气 -14", "Governor assassinated! Morale -14") + extra + T("。", "."));
                 } else {
-                    addLog(battle, "info", sideName + "斩首进度 " + side.commandProgress + "/" + need + "。");
+                    addLog(battle, "info", sideName + T("斩首进度 ", "Decapitation progress ") + side.commandProgress + "/" + need + T("。", "."));
                 }
             });
         }
@@ -948,17 +949,17 @@
         if (a.tactic === "hold" && aAfter > 0.3) a.morale = clamp(a.morale + 4, 0, 100);
         if (d.tactic === "hold" && dAfter > 0.3) d.morale = clamp(d.morale + 4, 0, 100);
 
-        if (a.morale <= 35 && a.morale > 20) addLog(battle, "warn", "我军士气低落（" + Math.round(a.morale) + "），接近崩溃边缘！");
-        if (d.morale <= 35 && d.morale > 20) addLog(battle, "warn", "敌军士气动摇（" + Math.round(d.morale) + "），接近崩溃边缘！");
+        if (a.morale <= 35 && a.morale > 20) addLog(battle, "warn", T("我军士气低落（", "Our morale is low (") + Math.round(a.morale) + T("），接近崩溃边缘！", "), on the verge of collapse!"));
+        if (d.morale <= 35 && d.morale > 20) addLog(battle, "warn", T("敌军士气动摇（", "Enemy morale wavers (") + Math.round(d.morale) + T("），接近崩溃边缘！", "), on the verge of collapse!"));
 
         if (totalCombat(d) <= 0.35) {
-            addLog(battle, "crit", "守军已被全歼！");
+            addLog(battle, "crit", T("守军已被全歼！", "Defenders wiped out!"));
             battle.defenderWiped = true;
             finishBattle(battle, true, "defender_eliminated");
             return;
         }
         if (totalCombat(a) <= 0.35) {
-            addLog(battle, "crit", "我军全军覆没……");
+            addLog(battle, "crit", T("我军全军覆没……", "Our army is annihilated..."));
             Object.keys(a.counts).forEach(function (id) { a.counts[id] = 0; });
             finishBattle(battle, false, "attacker_eliminated");
             return;
@@ -983,7 +984,7 @@
             return;
         }
         if (battle.round >= battle.maxRounds) {
-            addLog(battle, "crit", "围攻超时，我军粮尽撤军。");
+            addLog(battle, "crit", T("围攻超时，我军粮尽撤军。", "Siege timed out; our army runs out of supplies and withdraws."));
             finishBattle(battle, false, "timeout");
         }
     }
@@ -1053,9 +1054,9 @@
             defGovAlive: (defOut.governor || 0) > 0,
             timeout: !!battle.timeout
         };
-        if (battle.fortsLost.walls) meta.fortLost.push("城墙");
-        if (battle.fortsLost.castle) meta.fortLost.push("城堡");
-        if (battle.fortsLost.fortress) meta.fortLost.push("要塞");
+        if (battle.fortsLost.walls) meta.fortLost.push(T("城墙", "Walls"));
+        if (battle.fortsLost.castle) meta.fortLost.push(T("城堡", "Castle"));
+        if (battle.fortsLost.fortress) meta.fortLost.push(T("要塞", "Fortress"));
         return {
             troops: [atkOut, defOut],
             walls: !!battle.fortsLost.walls,
@@ -1134,7 +1135,7 @@
             html += '</div>';
             rows.push(html);
         });
-        return rows.join("") || '<div class="cn-tac-empty">无作战单位</div>';
+        return rows.join("") || T('<div class="cn-tac-empty">无作战单位</div>', "<div class=\"cn-tac-empty\">No combat units</div>");
     }
 
     function roleSummary(side) {
@@ -1143,7 +1144,7 @@
             var n = roleCount(side, r);
             if (n > 0.05) parts.push('<span class="cn-tac-chip"><i class="fas ' + ROLE_ICON[r] + '"></i>' + ROLE_LABEL[r] + " " + fmtCount(n) + '</span>');
         });
-        return parts.join("") || '<span class="cn-tac-chip">无</span>';
+        return parts.join("") || T('<span class="cn-tac-chip">无</span>', "<span class=\"cn-tac-chip\">None</span>");
     }
 
     function moraleHtml(side, label, cls) {
@@ -1162,10 +1163,10 @@
             var present = f.done || battle.fortsLost[k];
             if (!present) return;
             var cls = f.done ? "is-up" : "is-down";
-            var txt = fortLabel(k) + (f.done ? " " + Math.round(f.hp) + "/" + f.max : " 已毁");
+            var txt = fortLabel(k) + (f.done ? " " + Math.round(f.hp) + "/" + f.max : T(" 已毁", " destroyed"));
             parts.push('<span class="cn-tac-fort ' + cls + '"><i class="fas fa-chess-rook"></i>' + txt + '</span>');
         });
-        if (!parts.length) parts.push('<span class="cn-tac-fort is-none">无防御工事</span>');
+        if (!parts.length) parts.push(T('<span class="cn-tac-fort is-none">无防御工事</span>', "<span class=\"cn-tac-fort is-none\">No fortifications</span>"));
         return parts.join("");
     }
 
@@ -1179,23 +1180,23 @@
         var tips = [];
         var enemyNeed = commandNeed(d);
         var ownNeed = commandNeed(a);
-        if (a.killedGovernor) tips.push("总督已阵亡：本战无法占领城市，可考虑撤退保存兵力。");
-        else if (!a.governor) tips.push("未携带总督：即使击溃守军也无法占领城市。");
-        if (a.officerAcademy && d.officerAcademy) tips.push("双方均拥有军校：初始士气各 +8，互相斩首均需额外 1 回合。");
-        else if (a.officerAcademy) tips.push("我军拥有军校：初始士气 +8，敌方斩首我方总督需额外 1 回合。");
-        else if (d.officerAcademy) tips.push("敌军拥有军校：敌方初始士气 +8，我方斩首敌方总督需额外 1 回合。");
-        if ((d.commandProgress || 0) > 0 && a.governor) tips.push("敌军斩首进度 " + Math.min(ownNeed, d.commandProgress) + "/" + ownNeed + "：使用【固守】可阻挠并击退进度！");
-        if (d.governor) tips.push("敌方总督在阵：连续 " + enemyNeed + " 回合【斩首指挥】可击杀总督；敌方【固守】会阻挠进度。");
-        if (forts > 0 && roleCount(a, "siege") > 0.1) tips.push("敌方尚有工事：使用【攻城】可快速拆除城墙/城堡/要塞，并减少守军远程反击。");
-        if (forts > 0 && roleCount(a, "siege") <= 0.1) tips.push("敌方有工事而我军无攻城器械：守城减伤较高，建议集中兵力速战或先撤回。");
-        if (eBack > 0.28 && roleCount(a, "mounted") > 0.1) tips.push("敌方远程/攻城较多：可用【包抄】配合骑兵切入后排。");
-        if (eM > 0.22 && (a.counts.pikeman || 0) > 0.2) tips.push("敌方骑兵较多：长矛兵可结阵反制，建议【反制骑兵】。");
-        if (!a.reserveUsed && a.morale <= 45) tips.push("我军士气低迷：可投入【预备队】扭转局势。");
+        if (a.killedGovernor) tips.push(T("总督已阵亡：本战无法占领城市，可考虑撤退保存兵力。", "Governor killed: this battle cannot capture the city. Consider retreating to save your troops."));
+        else if (!a.governor) tips.push(T("未携带总督：即使击溃守军也无法占领城市。", "No governor: even if the defenders are crushed, the city cannot be captured."));
+        if (a.officerAcademy && d.officerAcademy) tips.push(T("双方均拥有军校：初始士气各 +8，互相斩首均需额外 1 回合。", "Both sides have an Officer Academy: +8 starting morale each, and decapitation needs 1 extra round."));
+        else if (a.officerAcademy) tips.push(T("我军拥有军校：初始士气 +8，敌方斩首我方总督需额外 1 回合。", "We have an Officer Academy: +8 starting morale, and enemy decapitation needs 1 extra round."));
+        else if (d.officerAcademy) tips.push(T("敌军拥有军校：敌方初始士气 +8，我方斩首敌方总督需额外 1 回合。", "Enemy has an Officer Academy: +8 starting morale for them, and our decapitation needs 1 extra round."));
+        if ((d.commandProgress || 0) > 0 && a.governor) tips.push(T("敌军斩首进度 ", "Enemy decapitation progress ") + Math.min(ownNeed, d.commandProgress) + "/" + ownNeed + T("：使用【固守】可阻挠并击退进度！", ": use Hold to hinder and push back progress!"));
+        if (d.governor) tips.push(T("敌方总督在阵：连续 ", "Enemy governor present: ") + enemyNeed + T(" 回合【斩首指挥】可击杀总督；敌方【固守】会阻挠进度。", " consecutive Decapitation Strike rounds to kill the governor; enemy Hold hinders progress."));
+        if (forts > 0 && roleCount(a, "siege") > 0.1) tips.push(T("敌方尚有工事：使用【攻城】可快速拆除城墙/城堡/要塞，并减少守军远程反击。", "Enemy forts remain: use Siege to quickly destroy Walls/Castle/Fortress and halve ranged counterattacks."));
+        if (forts > 0 && roleCount(a, "siege") <= 0.1) tips.push(T("敌方有工事而我军无攻城器械：守城减伤较高，建议集中兵力速战或先撤回。", "Enemy has forts but we have no siege engines: city damage reduction is high; focus on a quick fight or retreat."));
+        if (eBack > 0.28 && roleCount(a, "mounted") > 0.1) tips.push(T("敌方远程/攻城较多：可用【包抄】配合骑兵切入后排。", "Enemy has many ranged/siege units: use Flank with cavalry to strike the backline."));
+        if (eM > 0.22 && (a.counts.pikeman || 0) > 0.2) tips.push(T("敌方骑兵较多：长矛兵可结阵反制，建议【反制骑兵】。", "Enemy has many cavalry: pikemen can form up to counter; consider Counter Cavalry."));
+        if (!a.reserveUsed && a.morale <= 45) tips.push(T("我军士气低迷：可投入【预备队】扭转局势。", "Our morale is low: use Reserves to turn the tide."));
         var rec = chooseAutoOrders(battle, a);
         if (!tips.length) {
-            tips.push("当前建议使用【" + TACTICS[rec.tactic].name + "】配合【" + FOCUS[rec.focus].name + "】。");
+            tips.push(T("当前建议使用【", "Current advice: use [") + TACTICS[rec.tactic].name + T("】配合【", "] with [") + FOCUS[rec.focus].name + T("】。", "]."));
         } else {
-            tips.push("军师推荐：【" + TACTICS[rec.tactic].name + "】+【" + FOCUS[rec.focus].name + "】。");
+            tips.push(T("军师推荐：【", "Advisor recommends: [") + TACTICS[rec.tactic].name + T("】+【", "] + [") + FOCUS[rec.focus].name + T("】。", "]."));
         }
         return tips.slice(0, 3).join(" ");
     }
@@ -1203,7 +1204,7 @@
     function cityDefInfo(battle) {
         var def = safeNum(function () { return battle.ds.defense(battle.city); }, 1);
         var mit = cityMitigation(battle);
-        return "城防 " + (Math.round(def * 100) / 100) + " · 守军减伤 " + Math.round((1 - mit) * 100) + "%";
+        return T("城防 ", "City defense ") + (Math.round(def * 100) / 100) + T(" · 守军减伤 ", " · defender damage reduction ") + Math.round((1 - mit) * 100) + "%";
     }
 
     function combatLosses(battle) {
@@ -1225,30 +1226,30 @@
         return '' +
             '<div class="cn-tac-intel-grid">' +
             '<section class="cn-tac-side-panel cn-tac-atk-panel">' +
-            '<div class="cn-tac-panel-title"><i class="fas fa-flag"></i><span>进攻方 · ' + battle.attackerName + '</span><small>我军</small></div>' +
+            T('<div class="cn-tac-panel-title"><i class="fas fa-flag"></i><span>进攻方 · ', "<div class=\"cn-tac-panel-title\"><i class=\"fas fa-flag\"></i><span>Attacker · ") + battle.attackerName + T('</span><small>我军</small></div>', "</span><small>Our army</small></div>") +
             '<div class="cn-tac-role-summary">' + roleSummary(a) + '</div>' +
             '<div class="cn-tac-units">' + listUnits(a) + '</div>' +
-            '<div class="cn-tac-side-foot">' + (a.governor ? '<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>总督随军：可占领城市</span>' : '<span class="cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>未携带总督：无法占领城市</span>') +
-            (a.officerAcademy ? '<span class="cn-tac-ok"><i class="fas fa-graduation-cap"></i>军校：初始士气 +8 · 抗斩首 +1 回合</span>' : '') + '</div>' +
+            '<div class="cn-tac-side-foot">' + (a.governor ? T('<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>总督随军：可占领城市</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-chess-king\"></i>Governor present: can capture the city</span>") : T('<span class="cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>未携带总督：无法占领城市</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-exclamation-triangle\"></i>No governor: cannot capture city</span>")) +
+            (a.officerAcademy ? T('<span class="cn-tac-ok"><i class="fas fa-graduation-cap"></i>军校：初始士气 +8 · 抗斩首 +1 回合</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-graduation-cap\"></i>Officer Academy: +8 starting morale · +1 turn vs decapitation</span>") : '') + '</div>' +
             '</section>' +
             '<section class="cn-tac-side-panel cn-tac-def-panel">' +
-            '<div class="cn-tac-panel-title"><i class="fas fa-chess-rook"></i><span>防守方 · ' + battle.defenderName + ' · ' + battle.cityName + '</span><small>敌军</small></div>' +
+            T('<div class="cn-tac-panel-title"><i class="fas fa-chess-rook"></i><span>防守方 · ', "<div class=\"cn-tac-panel-title\"><i class=\"fas fa-chess-rook\"></i><span>Defender · ") + battle.defenderName + ' · ' + battle.cityName + T('</span><small>敌军</small></div>', "</span><small>Enemy</small></div>") +
             '<div class="cn-tac-role-summary">' + roleSummary(d) + '</div>' +
             '<div class="cn-tac-units">' + listUnits(d) + '</div>' +
             '<div class="cn-tac-side-foot"><div class="cn-tac-forts">' + fortHtml(battle) + '</div>' +
-            (d.governor ? '<span class="cn-tac-warn"><i class="fas fa-skull"></i>敌方总督在阵</span>' : '<span class="cn-tac-muted">敌方无总督</span>') +
-            (d.officerAcademy ? '<span class="cn-tac-warn"><i class="fas fa-graduation-cap"></i>敌军军校：士气 +8 · 斩首需 +1 回合</span>' : '') +
-            '<span class="cn-tac-muted"><i class="fas fa-chess-board"></i>敌军阵型：' + (FORMATIONS[battle.def.formation] || FORMATIONS.line).name + '</span>' +
+            (d.governor ? T('<span class="cn-tac-warn"><i class="fas fa-skull"></i>敌方总督在阵</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-skull\"></i>Enemy governor present</span>") : T('<span class="cn-tac-muted">敌方无总督</span>', "<span class=\"cn-tac-muted\">Enemy has no governor</span>")) +
+            (d.officerAcademy ? T('<span class="cn-tac-warn"><i class="fas fa-graduation-cap"></i>敌军军校：士气 +8 · 斩首需 +1 回合</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-graduation-cap\"></i>Enemy Officer Academy: +8 morale · decapitation needs +1 turn</span>") : '') +
+            T('<span class="cn-tac-muted"><i class="fas fa-chess-board"></i>敌军阵型：', "<span class=\"cn-tac-muted\"><i class=\"fas fa-chess-board\"></i>Enemy formation: ") + (FORMATIONS[battle.def.formation] || FORMATIONS.line).name + '</span>' +
             '<span class="cn-tac-muted"><i class="fas fa-chess-rook"></i>' + cityDefInfo(battle) + '</span>' +
             '</div></section></div>' +
             '<div class="cn-tac-advice"><i class="fas fa-lightbulb"></i><span>' + advisorText(battle) + '</span></div>' +
-            '<div class="cn-tac-section-label">选择阵型 <small>FORMATION</small></div>' +
+            T('<div class="cn-tac-section-label">选择阵型 <small>FORMATION</small></div>', "<div class=\"cn-tac-section-label\">Choose Formation <small>FORMATION</small></div>") +
             '<div class="cn-tac-forms">' + formHtml + '</div>' +
             '<div class="cn-tac-actions">' +
-            '<button type="button" class="btn btn-sm btn-outline-dark cn-tac-btn-retreat" data-tac-act="retreat"><i class="fas fa-undo-alt"></i> 撤退</button>' +
+            T('<button type="button" class="btn btn-sm btn-outline-dark cn-tac-btn-retreat" data-tac-act="retreat"><i class="fas fa-undo-alt"></i> 撤退</button>', "<button type=\"button\" class=\"btn btn-sm btn-outline-dark cn-tac-btn-retreat\" data-tac-act=\"retreat\"><i class=\"fas fa-undo-alt\"></i> Retreat</button>") +
             '<span class="cn-tac-spacer"></span>' +
-            '<button type="button" class="btn btn-sm btn-secondary cn-tac-btn-auto" data-tac-act="auto"><i class="fas fa-forward"></i> 自动委任</button>' +
-            '<button type="button" class="btn btn-sm btn-primary cn-tac-btn-start" data-tac-act="start"><i class="fas fa-play"></i> 开始交战</button>' +
+            T('<button type="button" class="btn btn-sm btn-secondary cn-tac-btn-auto" data-tac-act="auto"><i class="fas fa-forward"></i> 自动委任</button>', "<button type=\"button\" class=\"btn btn-sm btn-secondary cn-tac-btn-auto\" data-tac-act=\"auto\"><i class=\"fas fa-forward\"></i> Auto-Resolve</button>") +
+            T('<button type="button" class="btn btn-sm btn-primary cn-tac-btn-start" data-tac-act="start"><i class="fas fa-play"></i> 开始交战</button>', "<button type=\"button\" class=\"btn btn-sm btn-primary cn-tac-btn-start\" data-tac-act=\"start\"><i class=\"fas fa-play\"></i> Begin Battle</button>") +
             '</div>';
     }
 
@@ -1266,7 +1267,7 @@
             var active = selT === id;
             var suggested = rec.tactic === id;
             tacticHtml += '<button type="button" class="cn-tac-tactic' + (active ? " is-active" : "") + (suggested ? " is-suggested" : "") + (avail ? "" : " is-disabled") + '" data-tac-tactic="' + id + '"' + (avail ? "" : ' disabled') + ' title="' + t.desc + '">' +
-                '<i class="fas ' + t.icon + '"></i><span class="cn-tac-tactic-body"><b>' + t.name + (suggested ? '<em>推荐</em>' : '') + '</b><small>' + t.desc + '</small></span></button>';
+                '<i class="fas ' + t.icon + '"></i><span class="cn-tac-tactic-body"><b>' + t.name + (suggested ? T('<em>推荐</em>', '<em>Suggested</em>') : '') + '</b><small>' + t.desc + '</small></span></button>';
         });
         var focusHtml = "";
         ["balanced", "ranged", "mounted", "command"].forEach(function (id) {
@@ -1276,7 +1277,7 @@
             if (id === "command" && d.governor) {
                 var need = commandNeed(d);
                 var prog = Math.min(need, (a.commandProgress || 0) + (selF === "command" ? 1 : 0));
-                extra = '<em class="cn-tac-prog">斩首 ' + prog + '/' + need + '</em>';
+                extra = T('<em class="cn-tac-prog">斩首 ', "<em class=\"cn-tac-prog\">Decapitation ") + prog + '/' + need + '</em>';
             }
             focusHtml += '<button type="button" class="cn-tac-focus' + (active ? " is-active" : "") + (rec.focus === id ? " is-suggested" : "") + '" data-tac-focus="' + id + '" title="' + f.desc + '">' +
                 '<i class="fas ' + f.icon + '"></i><span>' + f.name + '</span>' + extra + '</button>';
@@ -1287,32 +1288,32 @@
         });
         return '' +
             '<div class="cn-tac-status">' +
-            '<div class="cn-tac-round">第 <b>' + nextRound + '</b> 回合 <small>/ ' + battle.maxRounds + '</small></div>' +
+            T('<div class="cn-tac-round">第 <b>', "<div class=\"cn-tac-round\">Turn <b>") + nextRound + T('</b> 回合 <small>/ ', "</b> / <small>") + battle.maxRounds + '</small></div>' +
             '<div class="cn-tac-forts">' + fortHtml(battle) + '</div>' +
-            '<div class="cn-tac-morale-wrap">' + moraleHtml(a, "我军士气", "cn-tac-morale-atk") + moraleHtml(d, "敌军士气", "cn-tac-morale-def") + '</div>' +
+            '<div class="cn-tac-morale-wrap">' + moraleHtml(a, T("我军士气", "Our morale"), "cn-tac-morale-atk") + moraleHtml(d, T("敌军士气", "Enemy morale"), "cn-tac-morale-def") + '</div>' +
             '</div>' +
             '<div class="cn-tac-battle-grid">' +
             '<div class="cn-tac-armies">' +
-            '<div class="cn-tac-army cn-tac-army-atk"><div class="cn-tac-panel-title"><span>我军</span><small>进攻方 · ' + fmtCount(totalCombat(a)) + '</small></div><div class="cn-tac-role-summary">' + roleSummary(a) + '</div><div class="cn-tac-units">' + listUnits(a) + '</div>' +
-            '<div class="cn-tac-side-foot">' + (a.governor ? '<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>可占领城市</span>' : (a.killedGovernor ? '<span class="cn-tac-warn"><i class="fas fa-skull"></i>总督已阵亡：无法占领</span>' : '<span class="cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>无总督：无法占领</span>')) + (a.officerAcademy ? '<span class="cn-tac-ok"><i class="fas fa-graduation-cap"></i>军校加持 · 士气 +8</span>' : '') + '</div></div>' +
-            '<div class="cn-tac-army cn-tac-army-def"><div class="cn-tac-panel-title"><span>敌军 · ' + battle.cityName + '</span><small>防守方 · ' + fmtCount(totalCombat(d)) + '</small></div><div class="cn-tac-role-summary">' + roleSummary(d) + '</div><div class="cn-tac-units">' + listUnits(d) + '</div>' +
-            '<div class="cn-tac-side-foot">' + (d.governor ? '<span class="cn-tac-warn"><i class="fas fa-skull"></i>总督在阵 · 可被斩首</span>' : '<span class="cn-tac-muted">无总督</span>') + (d.officerAcademy ? '<span class="cn-tac-warn"><i class="fas fa-graduation-cap"></i>军校 · 斩首需 +1 回合</span>' : '') + '</div></div>' +
+            T('<div class="cn-tac-army cn-tac-army-atk"><div class="cn-tac-panel-title"><span>我军</span><small>进攻方 · ', "<div class=\"cn-tac-army cn-tac-army-atk\"><div class=\"cn-tac-panel-title\"><span>Our army</span><small>Attacker · ") + fmtCount(totalCombat(a)) + '</small></div><div class="cn-tac-role-summary">' + roleSummary(a) + '</div><div class="cn-tac-units">' + listUnits(a) + '</div>' +
+            '<div class="cn-tac-side-foot">' + (a.governor ? T('<span class="cn-tac-ok"><i class="fas fa-chess-king"></i>可占领城市</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-chess-king\"></i>Can capture the city</span>") : (a.killedGovernor ? T('<span class="cn-tac-warn"><i class="fas fa-skull"></i>总督已阵亡：无法占领</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-skull\"></i>Governor killed: cannot capture</span>") : T('<span class="cn-tac-warn"><i class="fas fa-exclamation-triangle"></i>无总督：无法占领</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-exclamation-triangle\"></i>No governor: cannot capture</span>"))) + (a.officerAcademy ? T('<span class="cn-tac-ok"><i class="fas fa-graduation-cap"></i>军校加持 · 士气 +8</span>', "<span class=\"cn-tac-ok\"><i class=\"fas fa-graduation-cap\"></i>Academy bonus · +8 morale</span>") : '') + '</div></div>' +
+            T('<div class="cn-tac-army cn-tac-army-def"><div class="cn-tac-panel-title"><span>敌军 · ', "<div class=\"cn-tac-army cn-tac-army-def\"><div class=\"cn-tac-panel-title\"><span>Enemy · ") + battle.cityName + T('</span><small>防守方 · ', "</span><small>Defender · ") + fmtCount(totalCombat(d)) + '</small></div><div class="cn-tac-role-summary">' + roleSummary(d) + '</div><div class="cn-tac-units">' + listUnits(d) + '</div>' +
+            '<div class="cn-tac-side-foot">' + (d.governor ? T('<span class="cn-tac-warn"><i class="fas fa-skull"></i>总督在阵 · 可被斩首</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-skull\"></i>Governor present · can be decapitated</span>") : T('<span class="cn-tac-muted">无总督</span>', "<span class=\"cn-tac-muted\">No governor</span>")) + (d.officerAcademy ? T('<span class="cn-tac-warn"><i class="fas fa-graduation-cap"></i>军校 · 斩首需 +1 回合</span>', "<span class=\"cn-tac-warn\"><i class=\"fas fa-graduation-cap\"></i>Academy · decapitation needs +1 turn</span>") : '') + '</div></div>' +
             '</div>' +
             '<div class="cn-tac-orders">' +
-            '<div class="cn-tac-section-label">战术指令 <small>TACTICS</small></div>' +
+            T('<div class="cn-tac-section-label">战术指令 <small>TACTICS</small></div>', "<div class=\"cn-tac-section-label\">Tactics <small>TACTICS</small></div>") +
             '<div class="cn-tac-tactics">' + tacticHtml + '</div>' +
-            '<div class="cn-tac-section-label">优先目标 <small>FOCUS</small></div>' +
+            T('<div class="cn-tac-section-label">优先目标 <small>FOCUS</small></div>', "<div class=\"cn-tac-section-label\">Priority Target <small>FOCUS</small></div>") +
             '<div class="cn-tac-focus-row">' + focusHtml + '</div>' +
-            '<div class="cn-tac-intent"><i class="fas fa-binoculars"></i><span>敌军动向（推测）：<b>【' + TACTICS[enemyOrd.tactic].name + '】</b>优先<b>' + FOCUS[enemyOrd.focus].name + '</b></span><small>敌军将根据战况调整</small></div>' +
+            T('<div class="cn-tac-intent"><i class="fas fa-binoculars"></i><span>敌军动向（推测）：<b>【', "<div class=\"cn-tac-intent\"><i class=\"fas fa-binoculars\"></i><span>Enemy intent (estimated): <b>[") + TACTICS[enemyOrd.tactic].name + T('】</b>优先<b>', "]</b> focuses <b>") + FOCUS[enemyOrd.focus].name + T('</b></span><small>敌军将根据战况调整</small></div>', "</b></span><small>Enemy adapts to the battle</small></div>") +
             '<div class="cn-tac-advice cn-tac-advice-compact"><i class="fas fa-lightbulb"></i><span>' + advisorText(battle) + '</span></div>' +
             '<div class="cn-tac-actions">' +
-            '<button type="button" class="btn btn-sm btn-outline-dark cn-tac-btn-retreat" data-tac-act="retreat"><i class="fas fa-undo-alt"></i> 撤退</button>' +
+            T('<button type="button" class="btn btn-sm btn-outline-dark cn-tac-btn-retreat" data-tac-act="retreat"><i class="fas fa-undo-alt"></i> 撤退</button>', "<button type=\"button\" class=\"btn btn-sm btn-outline-dark cn-tac-btn-retreat\" data-tac-act=\"retreat\"><i class=\"fas fa-undo-alt\"></i> Retreat</button>") +
             '<span class="cn-tac-spacer"></span>' +
-            '<button type="button" class="btn btn-sm btn-secondary cn-tac-btn-auto" data-tac-act="auto"><i class="fas fa-forward"></i> 自动委任</button>' +
-            '<button type="button" class="btn btn-sm btn-primary cn-tac-btn-go" data-tac-act="execute"><i class="fas fa-chevron-right"></i> 执行指令</button>' +
+            T('<button type="button" class="btn btn-sm btn-secondary cn-tac-btn-auto" data-tac-act="auto"><i class="fas fa-forward"></i> 自动委任</button>', "<button type=\"button\" class=\"btn btn-sm btn-secondary cn-tac-btn-auto\" data-tac-act=\"auto\"><i class=\"fas fa-forward\"></i> Auto-Resolve</button>") +
+            T('<button type="button" class="btn btn-sm btn-primary cn-tac-btn-go" data-tac-act="execute"><i class="fas fa-chevron-right"></i> 执行指令</button>', "<button type=\"button\" class=\"btn btn-sm btn-primary cn-tac-btn-go\" data-tac-act=\"execute\"><i class=\"fas fa-chevron-right\"></i> Execute Orders</button>") +
             '</div>' +
             '</div></div>' +
-            '<div class="cn-tac-log"><div class="cn-tac-section-label">战况记录 <small>BATTLE LOG</small></div><div class="cn-tac-log-body">' + logHtml + '</div></div>';
+            T('<div class="cn-tac-log"><div class="cn-tac-section-label">战况记录 <small>BATTLE LOG</small></div><div class="cn-tac-log-body">', "<div class=\"cn-tac-log\"><div class=\"cn-tac-section-label\">Battle Log <small>BATTLE LOG</small></div><div class=\"cn-tac-log-body\">") + logHtml + '</div></div>';
     }
 
     function resultSummary(battle) {
@@ -1323,28 +1324,28 @@
         var win = !!battle.attackerWin;
         var title, sub;
         if (win) {
-            title = "战斗胜利";
-            if (res.cn3Meta.defEnd <= 0 && a.governor) sub = "守军全线溃败，城市 " + battle.cityName + " 即将被我军占领。";
-            else if (a.killedGovernor) sub = "守军已被击溃，但我军总督阵亡，无人主持受降，无法占领城市。";
-            else if (res.cn3Meta.defEnd <= 0) sub = "守军已被击溃，但我军未携带总督，无法占领城市。";
-            else sub = "我军击溃守军。";
+            title = T("战斗胜利", "Victory");
+            if (res.cn3Meta.defEnd <= 0 && a.governor) sub = T("守军全线溃败，城市 ", "The defenders rout; the city of ") + battle.cityName + T(" 即将被我军占领。", " is about to be captured.");
+            else if (a.killedGovernor) sub = T("守军已被击溃，但我军总督阵亡，无人主持受降，无法占领城市。", "Defenders crushed, but our governor is dead; no one can accept the surrender, so the city cannot be captured.");
+            else if (res.cn3Meta.defEnd <= 0) sub = T("守军已被击溃，但我军未携带总督，无法占领城市。", "Defenders crushed, but we brought no governor, so the city cannot be captured.");
+            else sub = T("我军击溃守军。", "Our army has crushed the defenders.");
         } else if (battle.timeout) {
-            title = "围攻超时";
-            sub = "久攻不下，我军粮尽撤军，残部返回出发城市。";
+            title = T("围攻超时", "Siege Timed Out");
+            sub = T("久攻不下，我军粮尽撤军，残部返回出发城市。", "The siege drags on; our supplies run out and the remnants return to the home city.");
         } else if (battle.endReason === "attacker_rout") {
-            title = "士气崩溃";
-            sub = "我军士气涣散，残部溃退。";
+            title = T("士气崩溃", "Morale Collapsed");
+            sub = T("我军士气涣散，残部溃退。", "Our army's morale shatters; the remnants retreat.");
         } else {
-            title = "攻城失败";
-            sub = "我军全军覆没，进攻失败。";
+            title = T("攻城失败", "Siege Failed");
+            sub = T("我军全军覆没，进攻失败。", "Our army is annihilated; the attack fails.");
         }
-        var forts = res.cn3Meta.fortLost.length ? res.cn3Meta.fortLost.join("、") : "无";
+        var forts = res.cn3Meta.fortLost.length ? res.cn3Meta.fortLost.join(T("、", ", ")) : T("无", "None");
         var atkGov = battle.atkArmy.governor
-            ? ((battle.atk.killedGovernor || !res.cn3Meta.atkGovAlive) ? "阵亡" : "幸存")
-            : "未随军";
+            ? ((battle.atk.killedGovernor || !res.cn3Meta.atkGovAlive) ? T("阵亡", "Killed") : T("幸存", "Survived"))
+            : T("未随军", "Not present");
         var defGov = battle.defArmy.governor
-            ? ((battle.def.killedGovernor || !res.cn3Meta.defGovAlive) ? "阵亡" : "幸存")
-            : "无";
+            ? ((battle.def.killedGovernor || !res.cn3Meta.defGovAlive) ? T("阵亡", "Killed") : T("幸存", "Survived"))
+            : T("无", "None");
         var logHtml = "";
         battle.log.slice(-16).forEach(function (l) {
             logHtml += '<div class="cn-tac-log-line cn-tac-log-' + l.kind + '">' + l.text + '</div>';
@@ -1354,25 +1355,25 @@
             '<div class="cn-tac-result-icon"><i class="fas ' + (win ? "fa-trophy" : "fa-skull-crossbones") + '"></i></div>' +
             '<h3>' + title + '</h3><p>' + sub + '</p>' +
             '<div class="cn-tac-result-grid">' +
-            '<div><small>回合数</small><b>' + battle.round + '</b></div>' +
-            '<div><small>我军损失</small><b>' + lostA + '</b></div>' +
-            '<div><small>敌军损失</small><b>' + lostD + '</b></div>' +
-            '<div><small>摧毁工事</small><b>' + forts + '</b></div>' +
-            '<div><small>我军总督</small><b>' + atkGov + '</b></div>' +
-            '<div><small>敌军总督</small><b>' + defGov + '</b></div>' +
+            T('<div><small>回合数</small><b>', "<div><small>Rounds</small><b>") + battle.round + '</b></div>' +
+            T('<div><small>我军损失</small><b>', "<div><small>Our losses</small><b>") + lostA + '</b></div>' +
+            T('<div><small>敌军损失</small><b>', "<div><small>Enemy losses</small><b>") + lostD + '</b></div>' +
+            T('<div><small>摧毁工事</small><b>', "<div><small>Forts destroyed</small><b>") + forts + '</b></div>' +
+            T('<div><small>我军总督</small><b>', "<div><small>Our governor</small><b>") + atkGov + '</b></div>' +
+            T('<div><small>敌军总督</small><b>', "<div><small>Enemy governor</small><b>") + defGov + '</b></div>' +
             '</div>' +
             '<div class="cn-tac-log cn-tac-result-log"><div class="cn-tac-log-body">' + logHtml + '</div></div>' +
             '<div class="cn-tac-actions cn-tac-result-actions">' +
-            '<button type="button" class="btn btn-sm btn-primary" data-tac-act="done"><i class="fas fa-check"></i> 完成战斗</button>' +
+            T('<button type="button" class="btn btn-sm btn-primary" data-tac-act="done"><i class="fas fa-check"></i> 完成战斗</button>', "<button type=\"button\" class=\"btn btn-sm btn-primary\" data-tac-act=\"done\"><i class=\"fas fa-check\"></i> Finish Battle</button>") +
             '</div></div>' };
     }
 
     function modalShell(battle, bodyHtml) {
-        return '<div class="cn-tac-modal" role="dialog" aria-modal="true" aria-label="战术指挥">' +
+        return T('<div class="cn-tac-modal" role="dialog" aria-modal="true" aria-label="战术指挥">', "<div class=\"cn-tac-modal\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tactical Command\">") +
             '<div class="cn-tac-head">' +
-            '<div class="cn-tac-title"><i class="fas fa-chess-knight"></i><div><h3>战术指挥 <span>TACTICAL COMMAND</span></h3>' +
-            '<p>进攻「' + battle.cityName + '」 · ' + battle.attackerName + ' vs ' + battle.defenderName + '</p></div></div>' +
-            '<div class="cn-tac-head-tag">' + (battle.stage === "result" ? "战斗结算" : battle.stage === "deploy" ? "战前部署" : "回合 " + Math.min(battle.maxRounds, battle.round + 1) + " / " + battle.maxRounds) + '</div>' +
+            T('<div class="cn-tac-title"><i class="fas fa-chess-knight"></i><div><h3>战术指挥 <span>TACTICAL COMMAND</span></h3>', "<div class=\"cn-tac-title\"><i class=\"fas fa-chess-knight\"></i><div><h3>Tactical Command <span>TURN-BASED COMBAT</span></h3>") +
+            T('<p>进攻「', "<p>Attacking \"") + battle.cityName + T('」 · ', "\" · ") + battle.attackerName + ' vs ' + battle.defenderName + '</p></div></div>' +
+            '<div class="cn-tac-head-tag">' + (battle.stage === "result" ? T("战斗结算", "Battle Result") : battle.stage === "deploy" ? T("战前部署", "Deployment") : T("回合 ", "Round ") + Math.min(battle.maxRounds, battle.round + 1) + " / " + battle.maxRounds) + '</div>' +
             '</div>' +
             '<div class="cn-tac-body">' + bodyHtml + '</div></div>';
     }
@@ -1520,7 +1521,7 @@
         delete e.cn3TacticalResult;
         try {
             if (item.ds && item.ds.toastService) {
-                item.ds.toastService.info("我军从 " + b.cityName + " 撤退", "", "/game/attacks");
+                item.ds.toastService.info(T("我军从 ", "Withdrawing our army from ") + b.cityName + T(" 撤退", ""), "", "/game/attacks");
             }
         } catch (err) { /* ignore */ }
         closeActive();

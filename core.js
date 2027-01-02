@@ -9,6 +9,33 @@
 
 */
 
+/* 语言设置：cn3_lang = "zh"（默认，中文）| "en"（English）
+   - 中文模式：通过 cnItem 将游戏内英文 DOM 文本/属性翻译为中文
+   - 英文模式：跳过机翻，保留原版英文文本，自定义模块直接输出英文 */
+(function () {
+    function getLang() {
+        try { return localStorage.getItem("cn3_lang") === "en" ? "en" : "zh"; }
+        catch (e) { return "zh"; }
+    }
+    window.cn3GetLang = getLang;
+    window.cn3IsEn = function () { return getLang() === "en"; };
+    window.cn3T = function (zh, en) { return getLang() === "en" ? en : zh; };
+    window.cn3Fmt = function (zh, en, params) {
+        var s = getLang() === "en" ? en : zh;
+        if (params) {
+            for (var k in params) {
+                if (Object.prototype.hasOwnProperty.call(params, k)) {
+                    s = s.split("{" + k + "}").join(params[k]);
+                }
+            }
+        }
+        return s;
+    };
+    window.cn3SetLang = function (lang) {
+        try { localStorage.setItem("cn3_lang", lang === "en" ? "en" : "zh"); } catch (e) { /* ignore */ }
+    };
+})();
+
 var CNITEM_DEBUG = 0;
 //翻译结果缓存（仅缓存与节点无关的确定性结果）
 //同时记录“中文译文 -> 英文原文”的反向索引，供中英双语界面（ui/enhance.js）使用
@@ -80,23 +107,13 @@ var cnItem = function (text, node) {
 
     if (typeof (text) != "string")
         return text;
+    // 英文模式：原样返回（自定义模块的 tr()/cnItem() 也依赖此行为）
+    if (window.cn3IsEn && window.cn3IsEn()) return text;
     let textori = text;
     //命中缓存则直接返回
     if (!cnItem._CACHE) cnItem._CACHE = new Map();
     let cached = cnItem._CACHE.get(textori);
     if (cached !== undefined) return cached;
-    //整句优先匹配：完整句子（含动态变量）在处理前后缀之前整句替换
-    if (typeof cnFullReplace != "undefined" && cnFullReplace.length > 0) {
-        for (let i = 0; i < cnFullReplace.length; i++) {
-            let m = text.match(cnFullReplace[i][0]);
-            if (m) {
-                let v = cnFullReplace[i][1];
-                let out = typeof v == "function" ? v(text, m) : text.replace(cnFullReplace[i][0], v);
-                return cnItemCache(textori, out);
-            }
-        }
-    }
-
     //构建 O(1) 索引（仅首次）
     if (!cnItems._IDX_) {
         cnItems._IDX_ = new Map();
@@ -109,7 +126,7 @@ var cnItem = function (text, node) {
         }
     }
 
-    //整词精确匹配优先：避免被前缀/后缀错误拆分（例如 Artists 被 Art 前缀截断）
+    //整词精确匹配最优先（避免被 cnFullReplace / 前后缀规则误拆或部分替换）
     //同时保留原文首尾空白，避免图标与译文粘连
     let raw_trim = text.replace(/^\s+|\s+$/g, "");
     let full_hit = cnItems._IDX_.get(text);
@@ -128,6 +145,18 @@ var cnItem = function (text, node) {
         if (text == pair[0] || raw_trim == pair[0]) {
             let result = cnItemByTag(pair[0], pair[1], node, textori);
             if (result != null) return cnItemCache(textori, result);
+        }
+    }
+
+    //整句正则替换：带动态变量的完整句子（仅在没有精确词条命中时使用）
+    if (typeof cnFullReplace != "undefined" && cnFullReplace.length > 0) {
+        for (let i = 0; i < cnFullReplace.length; i++) {
+            let m = text.match(cnFullReplace[i][0]);
+            if (m) {
+                let v = cnFullReplace[i][1];
+                let out = typeof v == "function" ? v(text, m) : text.replace(cnFullReplace[i][0], v);
+                return cnItemCache(textori, out);
+            }
         }
     }
 
@@ -255,11 +284,34 @@ function TransSubTextNode(node) {
     }
 }
 
+/* 翻译 title / placeholder / aria-label 等属性中的英文（不处理 data-cn-no-translate 子树） */
+var CN_TRANS_ATTRS = ["title", "placeholder", "aria-label"];
+function transAttr(el, attr) {
+    if (!el || el.nodeType !== 1 || !el.hasAttribute(attr)) return;
+    if (el.closest && el.closest("[data-cn-no-translate]")) return;
+    let oldVal = el.getAttribute(attr);
+    if (!oldVal || !/[A-Za-z]/.test(oldVal) || /[\u4e00-\u9fff]/.test(oldVal)) return;
+    let newVal = cnItem(oldVal, el);
+    if (newVal && newVal !== oldVal) el.setAttribute(attr, newVal);
+}
+function TransAttrsTree(root) {
+    if (!root || root.nodeType !== 1) return;
+    if (root.closest && root.closest("[data-cn-no-translate]")) return;
+    for (let i = 0; i < CN_TRANS_ATTRS.length; i++) transAttr(root, CN_TRANS_ATTRS[i]);
+    let kids = root.children || [];
+    for (let j = 0; j < kids.length; j++) TransAttrsTree(kids[j]);
+}
+
 ! function () {
+    if (window.cn3IsEn && window.cn3IsEn()) {
+        console.log("English mode: localization translator disabled");
+        return;
+    }
     console.log("加载汉化模块");
 
     let observer_config = {
-        attributes: false,
+        attributes: true,
+        attributeFilter: CN_TRANS_ATTRS,
         characterData: true,
         childList: true,
         subtree: true
@@ -268,11 +320,19 @@ function TransSubTextNode(node) {
     //汉化静态页面内容
     TransSubTextNode(targetNode);
     transTaskMgr.doTask();
+    TransAttrsTree(targetNode);
     //监听页面变化并汉化动态内容
     let observer = new MutationObserver(function (e) {
         //window.beforeTransTime = performance.now();
         observer.disconnect();
         for (let mutation of e) {
+            if (mutation.type === "attributes") {
+                let el = mutation.target;
+                if (el && el.nodeType === 1 && mutation.attributeName) {
+                    transAttr(el, mutation.attributeName);
+                }
+                continue;
+            }
             if (mutation.target.nodeName === "SCRIPT"|| mutation.target.nodeName === "STYLE" || mutation.target.nodeName === "TEXTAREA") continue;
             //增强层注入的英文标注 / 原始英文文本节点不参与机翻（data-cn-no-translate）
             if (mutation.target.nodeType === 1 && mutation.target.closest && mutation.target.closest("[data-cn-no-translate]")) continue;
@@ -296,6 +356,7 @@ function TransSubTextNode(node) {
                             TransSubTextNode(node);
                             transTaskMgr.doTask();
                         }
+                        if (node.nodeType === 1) TransAttrsTree(node);
                     }
                 }
             }

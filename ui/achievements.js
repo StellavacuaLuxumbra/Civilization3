@@ -10,16 +10,20 @@
     if (window.__cn3_achievements_loaded) return;
     window.__cn3_achievements_loaded = true;
 
+    var T = window.cn3T || function (zh, en) { return zh; };
+    var F = window.cn3Fmt || function (zh, en, p) { return zh; };
+    var EN = !!(window.cn3IsEn && window.cn3IsEn());
+
     var STORE_KEY = "cn3_achievements_v1";
 
     var CATS = [
-        ["all", "全部"],
-        ["growth", "发展"],
-        ["science", "科技"],
-        ["culture", "文明"],
-        ["military", "军事"],
-        ["explore", "探索"],
-        ["mystery", "奇遇"]
+        ["all", T("全部", "All")],
+        ["growth", T("发展", "Growth")],
+        ["science", T("科技", "Science")],
+        ["culture", T("文明", "Culture")],
+        ["military", T("军事", "Military")],
+        ["explore", T("探索", "Exploration")],
+        ["mystery", T("奇遇", "Mystery")]
     ];
 
     var CAT_NAME = {};
@@ -33,42 +37,42 @@
 
     var ACHS = [
         /* 发展 */
-        { id: "first_city", cat: "growth", icon: "fa-flag", name: "初立城邦", desc: "建立你的第一座城市", goal: 1, get: function (c) { return c.cities; } },
-        { id: "pop_50", cat: "growth", icon: "fa-users", name: "人烟阜盛", desc: "帝国总人口达到 50", goal: 50, get: function (c) { return c.pop; } },
-        { id: "cities_5", cat: "growth", icon: "fa-city", name: "五城联盟", desc: "同时拥有 5 座城市", goal: 5, get: function (c) { return c.cities; } },
-        { id: "cities_10", cat: "growth", icon: "fa-landmark", name: "十城帝国", desc: "同时拥有 10 座城市", goal: 10, get: function (c) { return c.cities; } },
-        { id: "cities_20", cat: "growth", icon: "fa-crown", name: "二十城霸业", desc: "同时拥有 20 座城市", goal: 20, get: function (c) { return c.cities; } },
-        { id: "gold_1m", cat: "growth", icon: "fa-coins", name: "富甲天下", desc: "国库金币达到 1,000,000", goal: 1000000, get: function (c) { return c.gold; } },
-        { id: "buildings_30", cat: "growth", icon: "fa-hammer", name: "基建狂魔", desc: "累计建成 30 座建筑", goal: 30, get: function (c) { return c.buildings; } },
+        { id: "first_city", cat: "growth", icon: "fa-flag", name: T("初立城邦", "First Settlement"), desc: T("建立你的第一座城市", "Found your first city"), goal: 1, get: function (c) { return c.cities; } },
+        { id: "pop_50", cat: "growth", icon: "fa-users", name: T("人烟阜盛", "Bustling Populace"), desc: T("帝国总人口达到 50", "Reach a total empire population of 50"), goal: 50, get: function (c) { return c.pop; } },
+        { id: "cities_5", cat: "growth", icon: "fa-city", name: T("五城联盟", "League of Five Cities"), desc: T("同时拥有 5 座城市", "Own 5 cities at the same time"), goal: 5, get: function (c) { return c.cities; } },
+        { id: "cities_10", cat: "growth", icon: "fa-landmark", name: T("十城帝国", "Ten-City Empire"), desc: T("同时拥有 10 座城市", "Own 10 cities at the same time"), goal: 10, get: function (c) { return c.cities; } },
+        { id: "cities_20", cat: "growth", icon: "fa-crown", name: T("二十城霸业", "Twenty-City Hegemony"), desc: T("同时拥有 20 座城市", "Own 20 cities at the same time"), goal: 20, get: function (c) { return c.cities; } },
+        { id: "gold_1m", cat: "growth", icon: "fa-coins", name: T("富甲天下", "Wealthiest Under Heaven"), desc: T("国库金币达到 1,000,000", "Accumulate 1,000,000 gold in the treasury"), goal: 1000000, get: function (c) { return c.gold; } },
+        { id: "buildings_30", cat: "growth", icon: "fa-hammer", name: T("基建狂魔", "Master Builder"), desc: T("累计建成 30 座建筑", "Construct 30 buildings in total"), goal: 30, get: function (c) { return c.buildings; } },
 
         /* 科技 */
-        { id: "science_first", cat: "science", icon: "fa-flask", name: "知识火种", desc: "完成首项科技研究", goal: 1, get: function (c) { return c.sciences; } },
-        { id: "science_20", cat: "science", icon: "fa-book", name: "博学鸿儒", desc: "完成 20 项科技研究", goal: 20, get: function (c) { return c.sciences; } },
-        { id: "science_future", cat: "science", icon: "fa-rocket", name: "未来已来", desc: "完成「未来科技」研究", goal: 1, get: function (c) { return c.future; } },
-        { id: "science_singularity", cat: "science", icon: "fa-infinity", name: "奇点降临", desc: "完成「奇点」研究", goal: 1, get: function (c) { return c.singularity; } },
+        { id: "science_first", cat: "science", icon: "fa-flask", name: T("知识火种", "Spark of Knowledge"), desc: T("完成首项科技研究", "Complete your first technology"), goal: 1, get: function (c) { return c.sciences; } },
+        { id: "science_20", cat: "science", icon: "fa-book", name: T("博学鸿儒", "Great Scholar"), desc: T("完成 20 项科技研究", "Complete 20 technologies"), goal: 20, get: function (c) { return c.sciences; } },
+        { id: "science_future", cat: "science", icon: "fa-rocket", name: T("未来已来", "The Future Is Here"), desc: T("完成「未来科技」研究", "Complete Future Technology research"), goal: 1, get: function (c) { return c.future; } },
+        { id: "science_singularity", cat: "science", icon: "fa-infinity", name: T("奇点降临", "Singularity Descends"), desc: T("完成「奇点」研究", "Complete Singularity research"), goal: 1, get: function (c) { return c.singularity; } },
 
         /* 文明 */
-        { id: "policy_5", cat: "culture", icon: "fa-scroll", name: "制度先驱", desc: "采纳 5 项社会政策", goal: 5, get: function (c) { return c.policies; } },
-        { id: "wonder_1", cat: "culture", icon: "fa-university", name: "奇迹缔造者", desc: "建成 1 座世界奇迹", goal: 1, get: function (c) { return c.wonders; } },
-        { id: "wonder_5", cat: "culture", icon: "fa-place-of-worship", name: "奇迹之国", desc: "同时拥有 5 座世界奇迹", goal: 5, get: function (c) { return c.wonders; } },
+        { id: "policy_5", cat: "culture", icon: "fa-scroll", name: T("制度先驱", "Institutional Pioneer"), desc: T("采纳 5 项社会政策", "Adopt 5 social policies"), goal: 5, get: function (c) { return c.policies; } },
+        { id: "wonder_1", cat: "culture", icon: "fa-university", name: T("奇迹缔造者", "Wonder Builder"), desc: T("建成 1 座世界奇迹", "Build 1 World Wonder"), goal: 1, get: function (c) { return c.wonders; } },
+        { id: "wonder_5", cat: "culture", icon: "fa-place-of-worship", name: T("奇迹之国", "Land of Wonders"), desc: T("同时拥有 5 座世界奇迹", "Own 5 World Wonders at the same time"), goal: 5, get: function (c) { return c.wonders; } },
 
         /* 军事 */
-        { id: "army_100", cat: "military", icon: "fa-shield-alt", name: "强军之路", desc: "总兵力达到 100", goal: 100, get: function (c) { return c.army; } },
-        { id: "army_1000", cat: "military", icon: "fa-chess-king", name: "百战之师", desc: "总兵力达到 1,000", goal: 1000, get: function (c) { return c.army; } },
-        { id: "battle_first", cat: "military", icon: "fa-trophy", name: "初战告捷", desc: "取得首场战斗胜利", goal: 1, get: function (c) { return c.battlesWon; } },
-        { id: "city_capture", cat: "military", icon: "fa-flag-checkered", name: "开疆拓土", desc: "攻占一座敌方城市", goal: 1, get: function (c) { return c.citiesCaptured; } },
-        { id: "alien_slayer", cat: "military", icon: "fa-dragon", name: "外星克星", desc: "摧毁一座外星据点", goal: 1, get: function (c) { return c.alienKills; } },
+        { id: "army_100", cat: "military", icon: "fa-shield-alt", name: T("强军之路", "Road to a Strong Army"), desc: T("总兵力达到 100", "Reach a total army size of 100"), goal: 100, get: function (c) { return c.army; } },
+        { id: "army_1000", cat: "military", icon: "fa-chess-king", name: T("百战之师", "Army of a Hundred Battles"), desc: T("总兵力达到 1,000", "Reach a total army size of 1,000"), goal: 1000, get: function (c) { return c.army; } },
+        { id: "battle_first", cat: "military", icon: "fa-trophy", name: T("初战告捷", "First Victory"), desc: T("取得首场战斗胜利", "Win your first battle"), goal: 1, get: function (c) { return c.battlesWon; } },
+        { id: "city_capture", cat: "military", icon: "fa-flag-checkered", name: T("开疆拓土", "Expand the Realm"), desc: T("攻占一座敌方城市", "Capture an enemy city"), goal: 1, get: function (c) { return c.citiesCaptured; } },
+        { id: "alien_slayer", cat: "military", icon: "fa-dragon", name: T("外星克星", "Alien Slayer"), desc: T("摧毁一座外星据点", "Destroy an alien stronghold"), goal: 1, get: function (c) { return c.alienKills; } },
 
         /* 探索 */
-        { id: "explore_1000", cat: "explore", icon: "fa-compass", name: "探索者", desc: "探索 1,000 个地块", goal: 1000, get: function (c) { return c.explored; } },
-        { id: "explore_4000", cat: "explore", icon: "fa-map-marked-alt", name: "制图师", desc: "探索 4,000 个地块", goal: 4000, get: function (c) { return c.explored; } },
+        { id: "explore_1000", cat: "explore", icon: "fa-compass", name: T("探索者", "Explorer"), desc: T("探索 1,000 个地块", "Explore 1,000 tiles"), goal: 1000, get: function (c) { return c.explored; } },
+        { id: "explore_4000", cat: "explore", icon: "fa-map-marked-alt", name: T("制图师", "Cartographer"), desc: T("探索 4,000 个地块", "Explore 4,000 tiles"), goal: 4000, get: function (c) { return c.explored; } },
 
         /* 奇遇 */
-        { id: "orb_first", cat: "mystery", icon: "fa-gem", name: "奇遇猎人", desc: "收集 1 枚奇遇宝珠", goal: 1, get: function (c) { return c.orbs; } },
-        { id: "orb_5", cat: "mystery", icon: "fa-star", name: "星运眷顾", desc: "收集 5 枚奇遇宝珠", goal: 5, get: function (c) { return c.orbs; } },
-        { id: "orb_golden", cat: "mystery", icon: "fa-sun", name: "黄金之手", desc: "收集一枚黄金宝珠", goal: 1, get: function (c) { return c.golden; } },
-        { id: "orb_void", cat: "mystery", icon: "fa-moon", name: "深空之眼", desc: "收集一枚深空宝珠", goal: 1, get: function (c) { return c.void; } },
-        { id: "rebirth_first", cat: "mystery", icon: "fa-sync-alt", name: "轮回者", desc: "完成一次转生", goal: 1, get: function (c) { return c.rebirths; } }
+        { id: "orb_first", cat: "mystery", icon: "fa-gem", name: T("奇遇猎人", "Encounter Hunter"), desc: T("收集 1 枚奇遇宝珠", "Collect 1 encounter orb"), goal: 1, get: function (c) { return c.orbs; } },
+        { id: "orb_5", cat: "mystery", icon: "fa-star", name: T("星运眷顾", "Star-Favored"), desc: T("收集 5 枚奇遇宝珠", "Collect 5 encounter orbs"), goal: 5, get: function (c) { return c.orbs; } },
+        { id: "orb_golden", cat: "mystery", icon: "fa-sun", name: T("黄金之手", "Golden Touch"), desc: T("收集一枚黄金宝珠", "Collect a Golden Orb"), goal: 1, get: function (c) { return c.golden; } },
+        { id: "orb_void", cat: "mystery", icon: "fa-moon", name: T("深空之眼", "Eye of the Void"), desc: T("收集一枚深空宝珠", "Collect a Void Orb"), goal: 1, get: function (c) { return c.void; } },
+        { id: "rebirth_first", cat: "mystery", icon: "fa-sync-alt", name: T("轮回者", "Reborn"), desc: T("完成一次转生", "Complete one rebirth"), goal: 1, get: function (c) { return c.rebirths; } }
     ];
 
     var ACH_BY_ID = {};
@@ -124,6 +128,12 @@
 
     function fmtVal(v) {
         v = Number(v) || 0;
+        if (EN) {
+            if (v >= 1000000000) return (v / 1000000000).toFixed(2).replace(/\.00$/, "") + "B";
+            if (v >= 1000000) return (v / 1000000).toFixed(2).replace(/\.00$/, "") + "M";
+            if (v >= 1000) return (v / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+            return String(Math.floor(v));
+        }
         if (v >= 100000000) return (v / 100000000).toFixed(2).replace(/\.00$/, "") + "亿";
         if (v >= 10000) return (v / 10000).toFixed(1).replace(/\.0$/, "") + "万";
         return String(Math.floor(v));
@@ -333,8 +343,8 @@
             for (var i = 0; i < list.length && i < 3; i++) names.push(list[i].name);
             queueToast({
                 icon: "fa-medal",
-                name: "新解锁 " + list.length + " 项成就",
-                desc: names.join("、") + (list.length > 3 ? " 等" : "")
+                name: T("新解锁 " + list.length + " 项成就", list.length + " achievements unlocked"),
+                desc: names.join(T("、", ", ")) + (list.length > 3 ? T(" 等", " and more") : "")
             });
         } else {
             for (var j = 0; j < list.length; j++) queueToast(list[j]);
@@ -351,7 +361,7 @@
         el.setAttribute("role", "status");
         el.innerHTML =
             '<div class="cn-ach-toast-medal"><i class="fas ' + ach.icon + '"></i></div>' +
-            '<div class="cn-ach-toast-body"><small>成就解锁 · ACHIEVEMENT</small><b>' + ach.name + '</b><span>' + ach.desc + '</span></div>';
+            '<div class="cn-ach-toast-body"><small>' + T("成就解锁 · ACHIEVEMENT", "ACHIEVEMENT UNLOCKED") + '</small><b>' + ach.name + '</b><span>' + ach.desc + '</span></div>';
         stack.appendChild(el);
         setTimeout(function () { el.classList.add("show"); }, 30);
         setTimeout(function () {
@@ -385,7 +395,7 @@
                 var expand = ul.querySelector("li.text-secondary") || null;
                 if (expand) ul.insertBefore(mi, expand); else ul.appendChild(mi);
             }
-            mi.title = "成就 · Achievements（" + cnt + "/" + total + "）";
+            mi.title = T("成就 · Achievements（" + cnt + "/" + total + "）", "Achievements (" + cnt + "/" + total + ")");
             mi.setAttribute("aria-label", mi.title);
             var mCount = mi.querySelector(".cn-ach-mini-count");
             if (mCount && mCount.textContent !== String(cnt)) mCount.textContent = String(cnt);
@@ -403,8 +413,8 @@
             item.setAttribute("role", "button");
             item.innerHTML =
                 '<i class="cn-nav-ico fas fa-medal" aria-hidden="true"></i>' +
-                '<span class="cn-nav-text"><span class="cn-nav-zh">成就</span>' +
-                '<span class="cn-nav-en" data-cn-no-translate="1">Achievements</span></span>' +
+                '<span class="cn-nav-text"><span class="cn-nav-zh">' + T("成就", "Achievements") + '</span>' +
+                (EN ? '' : '<span class="cn-nav-en" data-cn-no-translate="1">Achievements</span>') + '</span>' +
                 '<span class="cn-ach-badge" data-cn-no-translate="1"></span>';
             item.addEventListener("click", openModal);
             item.addEventListener("keydown", function (e) {
@@ -414,7 +424,7 @@
             var anchor = null;
             for (var i = 0; i < lis.length; i++) {
                 var label = lis[i].getAttribute("data-cn-label") || (lis[i].querySelector(".cn-nav-zh") ? lis[i].querySelector(".cn-nav-zh").textContent : "");
-                if (/^帮助/.test(label)) { anchor = lis[i]; break; }
+                if (/^(帮助|Help)/.test(label) || (lis[i].title || "").indexOf("帮助") === 0) { anchor = lis[i]; break; }
             }
             if (!anchor) anchor = ul.querySelector("li.text-secondary");
             if (anchor) ul.insertBefore(item, anchor); else ul.appendChild(item);
@@ -422,7 +432,7 @@
         var badge = item.querySelector(".cn-ach-badge");
         var txt = cnt + "/" + total;
         if (badge && badge.textContent !== txt) badge.textContent = txt;
-        var tip = "成就 · Achievements（" + cnt + "/" + total + "）";
+        var tip = T("成就 · Achievements（" + cnt + "/" + total + "）", "Achievements (" + cnt + "/" + total + ")");
         if (item.title !== tip) item.title = tip;
         item.setAttribute("aria-label", tip);
     }
@@ -461,7 +471,7 @@
         if (val > ach.goal) val = ach.goal;
         var pct = un ? 100 : Math.max(0, Math.min(100, ach.get && ctx ? (val / ach.goal) * 100 : 0));
         var stateHtml = un
-            ? '<span class="cn-ach-state">已解锁</span>'
+            ? '<span class="cn-ach-state">' + T("已解锁", "Unlocked") + '</span>'
             : '<span class="cn-ach-prog">' + fmtVal(val) + " / " + fmtVal(ach.goal) + "</span>";
         var dateText = un ? fmtDate(state.unlocked[ach.id]) : "";
         return '<div class="cn-ach-item ' + (un ? "is-unlocked" : "is-locked") + '" data-cat="' + ach.cat + '">' +
@@ -503,7 +513,7 @@
         }
         var stLine = modalEl.querySelector(".cn-ach-stats-line");
         if (stLine && ctx) {
-            var lineText = "宝珠 " + ctx.orbs + " 枚 · 战斗胜利 " + ctx.battlesWon + " 场 · 攻占城市 " + ctx.citiesCaptured + " 座";
+            var lineText = F("宝珠 {orbs} 枚 · 战斗胜利 {wins} 场 · 攻占城市 {caps} 座", "{orbs} Orbs · {wins} Battles Won · {caps} Cities Captured", { orbs: ctx.orbs, wins: ctx.battlesWon, caps: ctx.citiesCaptured });
             if (stLine.textContent !== lineText) stLine.textContent = lineText;
         }
     }
@@ -534,21 +544,21 @@
             var html = cardHtml(ACHS[a], ctx);
             cards += html.replace('<div class="cn-ach-item ', '<div data-id="' + ACHS[a].id + '" class="cn-ach-item ');
         }
-        if (!cards) cards = '<div class="cn-ach-empty">该分类暂无成就</div>';
+        if (!cards) cards = '<div class="cn-ach-empty">' + T("该分类暂无成就", "No achievements in this category yet.") + '</div>';
 
         var statsLine = ctx
-            ? "宝珠 " + ctx.orbs + " 枚 · 战斗胜利 " + ctx.battlesWon + " 场 · 攻占城市 " + ctx.citiesCaptured + " 座"
+            ? F("宝珠 {orbs} 枚 · 战斗胜利 {wins} 场 · 攻占城市 {caps} 座", "{orbs} Orbs · {wins} Battles Won · {caps} Cities Captured", { orbs: ctx.orbs, wins: ctx.battlesWon, caps: ctx.citiesCaptured })
             : "";
 
         modalEl.innerHTML =
-            '<div class="cn-ach-card" role="dialog" aria-modal="true" aria-label="帝国成就">' +
+            '<div class="cn-ach-card" role="dialog" aria-modal="true" aria-label="' + T("帝国成就", "Empire Achievements") + '">' +
             '<div class="cn-ach-head">' +
             '<div class="cn-ach-heading"><div class="cn-ach-crest"><i class="fas fa-medal"></i></div>' +
-            '<div><h3>帝国成就 <span>ACHIEVEMENTS</span></h3><p>记录你的文明从第一座城市到星辰大海的每一步</p></div></div>' +
-            '<button type="button" class="cn-ach-close" aria-label="关闭">×</button>' +
+            '<div><h3>' + T("帝国成就", "Empire Achievements") + ' <span>' + T("ACHIEVEMENTS", "") + '</span></h3><p>' + T("记录你的文明从第一座城市到星辰大海的每一步", "Chronicle every step of your civilization, from its first city to the stars.") + '</p></div></div>' +
+            '<button type="button" class="cn-ach-close" aria-label="' + T("关闭", "Close") + '">×</button>' +
             '</div>' +
             '<div class="cn-ach-summary">' +
-            '<div class="cn-ach-count"><b>' + cnt + '</b><span>/ ' + total + ' 已解锁</span></div>' +
+            '<div class="cn-ach-count"><b>' + cnt + '</b><span>/ ' + total + ' ' + T("已解锁", "Unlocked") + '</span></div>' +
             '<div class="cn-ach-bar-wrap"><div class="cn-ach-total-bar"><i style="width:' + pct + '%"></i></div>' +
             '<div class="cn-ach-stats-line">' + statsLine + '</div></div>' +
             '</div>' +

@@ -4228,3 +4228,165 @@ html[data-cn-theme="light"] .cn-node-banner > i {
 html[data-cn-theme="light"] .cn-node-banner b {
   color: var(--cn-gold-2);
 }
+
+/* ---------- 13. 语言切换控件与语言设置卡片 ---------- */
+app-topbar nav .cn-lang-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .045);
+  color: var(--cn-gold-2);
+  font-family: var(--cn-font);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  cursor: pointer;
+  transition: background var(--cn-transition), border-color var(--cn-transition), color var(--cn-transition);
+}
+
+app-topbar nav .cn-lang-toggle:hover {
+  background: rgba(232, 193, 112, .12);
+  border-color: rgba(232, 193, 112, .32);
+  color: #ffe9b5;
+}
+
+html[data-cn-theme="light"] app-topbar nav .cn-lang-toggle {
+  border-color: rgba(154, 106, 34, .28);
+  background: rgba(255, 255, 255, .66);
+  color: var(--cn-gold-2);
+}
+
+html[data-cn-theme="light"] app-topbar nav .cn-lang-toggle:hover {
+  background: #fff;
+  border-color: var(--cn-gold);
+  color: #6f470c;
+}
+
+app-home .homepage > .cn-lang-home {
+  position: absolute;
+  top: 18px;
+  right: 148px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 193, 112, .35);
+  background: rgba(10, 19, 37, .78);
+  color: #ffe9b5;
+  font-family: var(--cn-font);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: border-color var(--cn-transition), transform var(--cn-transition), background var(--cn-transition);
+}
+
+app-home .homepage > .cn-lang-home:hover {
+  border-color: var(--cn-gold);
+  transform: translateY(-1px);
+}
+
+html[data-cn-theme="light"] app-home .homepage > .cn-lang-home {
+  border-color: rgba(154, 106, 34, .35);
+  background: rgba(255, 253, 248, .9);
+  color: var(--cn-gold-2);
+  box-shadow: 0 6px 16px rgba(80, 60, 30, .14);
+}
+
+html[data-cn-theme="light"] app-home .homepage > .cn-lang-home:hover {
+  border-color: var(--cn-gold);
+  background: #fff;
+}
+
+.cn-lang-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cn-lang-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--cn-line-soft);
+  background: rgba(255, 255, 255, .04);
+  color: var(--cn-text-dim);
+  font-family: var(--cn-font);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--cn-transition), border-color var(--cn-transition), color var(--cn-transition);
+}
+
+.cn-lang-choice > i {
+  color: var(--cn-gold-2);
+}
+
+.cn-lang-choice:hover {
+  border-color: rgba(232, 193, 112, .4);
+  color: #f3e3bd;
+}
+
+.cn-lang-choice.active {
+  background: rgba(232, 193, 112, .16);
+  border-color: rgba(232, 193, 112, .55);
+  color: #ffe9b5;
+  box-shadow: 0 0 0 2px rgba(232, 193, 112, .08);
+}
+
+.cn-lang-choice span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.cn-lang-choice small {
+  color: var(--cn-text-mute);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+}
+
+.cn-lang-card .cn-node-foot {
+  margin-top: 10px;
+}
+
+html[data-cn-theme="light"] .cn-lang-choice {
+  background: rgba(255, 255, 255, .58);
+}
+
+html[data-cn-theme="light"] .cn-lang-choice:hover {
+  border-color: rgba(154, 106, 34, .45);
+  color: #6f470c;
+}
+
+html[data-cn-theme="light"] .cn-lang-choice.active {
+  background: rgba(180, 123, 34, .15);
+  border-color: rgba(154, 106, 34, .55);
+  color: #5a3a09;
+  box-shadow: 0 0 0 2px rgba(180, 123, 34, .08);
+}
+
+html[data-cn-theme="light"] .cn-lang-choice > i {
+  color: var(--cn-gold-2);
+}
+
+@media (max-width: 640px) {
+  app-home .homepage > .cn-lang-home {
+    right: 132px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
